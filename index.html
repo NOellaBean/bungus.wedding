@@ -173,10 +173,8 @@ html.lenis, html.lenis body{height:auto}
    --s = screen px per Canva px, --ox = left offset. Set by the script. ───────────── */
 .intro-space{height:var(--h0,100vh)}
 .lp{position:relative;z-index:4;overflow-x:clip;--s:1px;--ox:0px}   /* only sideways: the volvelle comes down from above */
-.lp-flat-wrap{position:relative;height:calc(2189 * var(--s) + var(--hold, 0px))}
-/* holds still on screen for --hold px of scrolling, with the envelope's pocket in view,
-   while the volvelle slides in; then carries on scrolling */
-.lp-flat{position:sticky;top:var(--stick, 0px);height:calc(2189 * var(--s))}
+.lp-flat-wrap{position:relative}
+.lp-flat{position:relative;height:calc(2189 * var(--s))}
 .pc{
   position:absolute;
   left:calc(var(--ox) + var(--x) * var(--s));top:calc(var(--y) * var(--s));
@@ -195,11 +193,7 @@ html.lenis, html.lenis body{height:auto}
   filter:drop-shadow(0 calc(14 * var(--s) + 3px) calc(14 * var(--s) + 4px) rgba(32,63,59,.17));
 }
 .pc:focus-visible > img{outline:2px solid var(--prompt);outline-offset:6px;border-radius:8px}
-.pc-env:focus-visible .env-front{outline:none}
-/* the landing envelope: the whole envelope, then the volvelle's slot, then its front pocket on top.
-   The slot sits fully inside the pocket; anything below the envelope's bottom edge is hidden. */
-.pc-env .env-front{position:absolute;left:0;top:0}
-.vv-slot2{position:absolute;left:28.646%;top:66.52%;width:42.707%;aspect-ratio:1;pointer-events:none}
+
 
 .lp-text{position:relative;height:calc(1138 * var(--s))}
 .tb{
@@ -289,7 +283,7 @@ a.tb{cursor:pointer}
   <section class="lp-flat" id="lpFlat">
     <div class="pc" data-dx="-1" data-dy="0.35" data-r="-7" data-delay="0.1" style="--x:244.5;--y:321.0;--w:232.5;--h:388.0;z-index:1"><img data-src="assets/landing/amaranthus-top.webp" alt="" decoding="async" draggable="false"></div>
     <div class="pc" data-dx="1" data-dy="0.35" data-r="8" data-delay="0.12" style="--x:880.5;--y:295.5;--w:137.0;--h:212.5;z-index:2"><img data-src="assets/landing/calla-top.webp" alt="" decoding="async" draggable="false"></div>
-    <div class="pc pc-env" id="lpEnv" data-static data-dx="0" data-dy="0" data-r="3" data-delay="0" style="--x:384.0;--y:23.0;--w:524.5;--h:681.0;z-index:3"><img data-src="assets/landing/envelope.webp" alt="Envelope with a striped orchid liner" decoding="async" draggable="false"><div class="vv-slot2" id="vvSlot2"></div><img class="env-front" data-src="assets/landing/envelope-front.webp" alt="" decoding="async" draggable="false"></div>
+    <div class="pc" data-dx="0" data-dy="0.6" data-r="3" data-delay="0" style="--x:384.0;--y:23.0;--w:524.5;--h:681.0;z-index:3"><img data-src="assets/landing/envelope.webp" alt="Envelope with a striped orchid liner" decoding="async" draggable="false"></div>
     <div class="pc" data-dx="1" data-dy="0.25" data-r="6" data-delay="0.16" style="--x:879.0;--y:378.5;--w:113.5;--h:168.0;z-index:4"><img data-src="assets/landing/calla-bud.webp" alt="" decoding="async" draggable="false"></div>
     <div class="pc" data-dx="-1" data-dy="0.25" data-r="-5" data-delay="0.02" style="--x:220.5;--y:556.5;--w:476.5;--h:707.0;z-index:5"><img data-src="assets/landing/date-card.webp" alt="On the 26th of June 2027, Venetian Terrace" decoding="async" draggable="false"></div>
     <div class="pc" data-dx="1" data-dy="0.25" data-r="5" data-delay="0.06" style="--x:726.0;--y:524.0;--w:477.0;--h:605.5;z-index:6"><img data-src="assets/landing/invite-card.webp" alt="You’re invited to attend the wedding of Faith & Rogelio" decoding="async" draggable="false"></div>
@@ -464,8 +458,8 @@ function render(){
   lOpen.style.visibility = lFront.style.visibility = f >= 1 ? 'hidden' : '';   // gone for good
 
   // volvelle: lifts out of the envelope and glides into its spot on the page
-  // (unless it's off down the page, tucked into the other envelope)
-  if (layers && !vvAway) placeVolvelle(f, st.move);
+  // (it stays on its page after that, and simply scrolls away with it)
+  if (layers) placeVolvelle(f, st.move);
 
   // "open me" hides once the flap is open, and comes back as it closes
   if (st.flap >= OPEN_MS) openMe.classList.add('hidden');
@@ -679,11 +673,12 @@ addEventListener('resize', () => {
   if (window.visualViewport && visualViewport.scale > 1.01) return;   // pinch-zoomed: leave it be
   const w = root.clientWidth, wChanged = w !== lastW; lastW = w;
   if (!scrollOn){ setH0(); start = null; if (t > 0){ sizeCanvas(); render(); } return; }
-  // once scrolling, a phone's address bar coming and going changes only the height: ignore that
-  if (wChanged){
-    page.style.width = ''; setH0(); start = null; sizeCanvas(); render();
-    page.style.width = page.getBoundingClientRect().width + 'px';
-  }
+  // once scrolling, a phone's address bar sliding in and out changes only the height: ignore it
+  // completely (re-laying out on it is what made the page jump while scrolling in portrait)
+  if (!wChanged) return;
+  page.style.width = ''; setH0(); start = null; sizeCanvas(); render();
+  page.style.width = page.getBoundingClientRect().width + 'px';
+  LVH = innerHeight;
   layoutLanding();
 });
 
@@ -701,7 +696,7 @@ function unlockScroll(){
   page.style.width = page.getBoundingClientRect().width + 'px';
   root.classList.remove('locked');
   tPrompt.classList.add('live');
-  slot.style.clipPath = '';
+  LVH = innerHeight;                              // the window height everything is laid out for
   layoutLanding();
   if (lenis){ lenis.resize(); lenis.start(); }
   startCountdown();
@@ -712,7 +707,7 @@ function lockScroll(){
   scrollOn = false;
   if (lenis) lenis.stop();
   scrollTo(0, 0);
-  dropVolvelleScroll();
+  resetVolvelleFade();
   root.classList.add('locked');
   tPrompt.classList.remove('live');
   page.style.width = ''; page.style.opacity = '';
@@ -723,7 +718,7 @@ function scrollToY(y, duration){
   if (lenis) lenis.scrollTo(y, {duration, force:true});
   else scrollTo({top:y, behavior: reduceMotion ? 'auto' : 'smooth'});
 }
-tPrompt.addEventListener('click', () => scrollOn && scrollToY(innerHeight * .92, 1.6));
+tPrompt.addEventListener('click', () => scrollOn && scrollToY(LVH * .92, 1.6));
 $('goBack').addEventListener('click', e => { e.preventDefault(); scrollToY(0, 2.2); });
 
 // ══ LANDING PAGE ═══════════════════════════════════════════════════════
@@ -732,7 +727,7 @@ const num = (el, k) => parseFloat(el.style.getPropertyValue(k));
 const pieces = [...flat.querySelectorAll('.pc')].map(el => ({
   el, img: el.querySelector('img'), link: el.dataset.link || null,
   x: num(el, '--x'), y: num(el, '--y'), w: num(el, '--w'), h: num(el, '--h'),
-  dx: +el.dataset.dx, dy: +el.dataset.dy, r: +el.dataset.r, delay: +el.dataset.delay, static: el.hasAttribute('data-static'),
+  dx: +el.dataset.dx, dy: +el.dataset.dy, r: +el.dataset.r, delay: +el.dataset.delay,
   z: +el.style.zIndex, last: -1, s0: 0, s1: 1, ox: 0, oy: 0
 }));
 const byZ = [...pieces].sort((a, b) => b.z - a.z);
@@ -745,27 +740,19 @@ ready.then(() => lp.querySelectorAll('img[data-src]').forEach(im => { im.src = i
 let S = 1, OX = 0;
 function docTop(el){ let y = 0; for (let n = el; n; n = n.offsetParent) y += n.offsetTop; return y; }
 function layoutLanding(){
-  const W = root.clientWidth, VH = innerHeight;
+  const W = root.clientWidth, VH = LVH;
   const phone = W < 820;
   if (phone){ S = W * .96 / 1135; OX = (W - 1135 * S) / 2 - 101.5 * S; }   // the collage spans x 101.5–1236
   else { S = Math.min(W, 1366 * 1.6) / 1366; OX = (W - 1366 * S) / 2; }
   lp.style.setProperty('--s', S + 'px'); lp.style.setProperty('--ox', OX + 'px');
   lp.classList.toggle('phone', phone);
-  // the hold: the collage stops with the envelope's pocket a little above the middle of the screen
-  H0px = innerHeightAtH0();
-  HOLD = Math.round(.4 * VH);
-  const T = Math.round(Math.min(.44 * VH - 470 * S, H0px - .62 * VH));   // collage top on screen while held
-  YH = H0px - T;                                                       // scroll where the hold starts
-  lp.style.setProperty('--hold', HOLD + 'px'); lp.style.setProperty('--stick', T + 'px');
   const maxScroll = Math.max(0, root.scrollHeight - VH);
   const off = .16 * Math.min(W, 1366 * S) + 40;          // how far a piece travels as it comes in
   const flatTop = docTop($('lpFlatWrap'));
   for (const p of pieces){
-    // worked out as if there were no hold, then pushed past it
     const anchor = flatTop + p.y * S + Math.min(.25 * p.h * S, .15 * VH);
     let s0 = anchor - 1.02 * VH, s1 = anchor - .6 * VH;
     s0 += p.delay * .3 * VH; s1 += p.delay * .3 * VH;     // a little stagger, back to front
-    s0 = pastHold(s0); s1 = pastHold(s1);
     s1 = Math.min(s1, maxScroll - 4); if (s1 - s0 < .22 * VH) s0 = s1 - .22 * VH;
     Object.assign(p, {s0, s1, ox: p.dx * off, oy: p.dy * off, last: -1});
   }
@@ -775,102 +762,31 @@ function layoutLanding(){
     s1 = Math.min(s1, maxScroll - 2); if (s1 - s0 < .18 * VH) s0 = s1 - .18 * VH;
     Object.assign(q, {s0, s1, last: -1});
   }
-  // the volvelle is all the way in at the end of the hold
-  VQ = Math.min(YH + HOLD, maxScroll);
-  buildVolvelleScroll();
-  updateLanding();
+  updateVolvelleFade();
+  ys = Math.max(0, scrollY);
+  updateLanding(ys);
 }
 
-// ── SCROLLING DOWN: the volvelle shrinks, lines up over the landing page's envelope and slides
-//    into it. It lives inside that envelope (between its back and its front pocket) while scrolling
-//    is on, and where supported its motion is tied straight to the scroll position by the browser
-//    (a scroll timeline), so it can't lag, jump or vanish on a phone's flick-scroll. ──
-const slot2 = $('vvSlot2'), lpEnv = $('lpEnv');
-const HOVER = 1.12;             // how far above the pocket it lines up before sliding in (× its size)
-let YH = 1, HOLD = 0, H0px = 1;
-const innerHeightAtH0 = () => parseFloat(getComputedStyle(root).getPropertyValue('--h0')) || innerHeight;
-// how far the collage itself has moved up when the page is scrolled to y (it pauses during the hold)
-const collageY = y => Math.min(y, YH) + Math.max(0, y - YH - HOLD);
-const pastHold = v => v <= YH ? v : v + HOLD;
-const SCROLL_TL = typeof window.ScrollTimeline === 'function';
-let vvAway = false, VQ = 1, vq = 0, geo = null, vvAnims = [], wheelHeld = false;
-
-// where the volvelle is when the page is scrolled to y (everything in page coordinates)
-// worked out on screen: the volvelle starts where it sits on the volvelle page (held still at first),
-// glides over to just above the envelope's pocket as the envelope arrives, and then, while the
-// collage holds still, slides slowly down into the pocket
-function vvTransformAt(y){
-  const g = geo, cy0 = collageY(y);
-  const sy = g.sy - cy0;                                  // the slot, on screen right now
-  const m = smoother(y / YH), d = lerp(g.td, g.sw, smoother(y / (YH * .9)));
-  // eases in gently, then keeps a steady pace; the last bit happens out of sight behind the pocket
-  const slide = Math.pow(clamp01((y - (YH - .15 * HOLD)) / (1.15 * HOLD)), 1.7);
-  const lift = g.sw * HOVER * (1 - slide);
-  const cx = lerp(g.tx, g.sx + g.sw / 2, m);
-  let cy = lerp(g.ty, sy + g.sw / 2 - lift, m);
-  cy = Math.min(cy, g.envBottom - cy0 - d / 2);           // never pokes out below the envelope
-  return `translate(${((cx - d / 2 - g.sx) / g.k).toFixed(2)}px, ${((cy - d / 2 - sy) / g.k).toFixed(2)}px) scale(${(d / g.td).toFixed(5)})`;
-}
-function buildVolvelleScroll(){
+// ── SCROLLING DOWN: the volvelle page simply scrolls away with the rest of the page, at full
+//    size, fading out as it goes. Nothing is moved by script against the scroll, so it can't jitter. ──
+let LVH = innerHeight, wheelHeld = false;
+const promptFade = () => Math.min(36, .05 * LVH);     // "Scroll to View Details" is gone within ~36px
+function updateVolvelleFade(){
   if (!scrollOn || closing) return;
-  const y0 = scrollY;
-  if (!vvAway){                                   // tuck it into the landing envelope (no visible change)
-    const wasTurning = !!turn;
-    stopWheel(); slot2.appendChild(vv); vvAway = true; wheelHeld = false;
-    if (wasTurning && y0 < 1) startUnder(0);      // keeps going exactly where it was
-  }
-  // slot and envelope as if the collage hadn't moved at all; volvelle start as on screen at the top
-  const sr = slot2.getBoundingClientRect(), tr = target.getBoundingClientRect(), er = lpEnv.getBoundingClientRect();
-  const c0 = collageY(Math.max(0, y0));
-  geo = {sx: sr.left, sy: sr.top + c0, sw: sr.width, k: sr.width / slot2.offsetWidth,
-         tx: tr.left + tr.width / 2, ty: tr.top + y0 + tr.width / 2, td: tr.width,
-         envBottom: er.bottom + c0 - 2 * S};
-  stopScrollAnims(false);
-  // laid out at its biggest size and only ever scaled DOWN, so the browser draws it at full sharpness
-  vv.style.width = vv.style.height = (geo.td / geo.sw * 100).toFixed(4) + '%';
-  vvKF = null;
-  if (SCROLL_TL && !reduceMotion){
-    const maxScroll = Math.max(1, root.scrollHeight - innerHeight), N = 120, kv = [];
-    for (let i = 0; i <= N; i++){ const y = VQ * i / N; kv.push({transform: vvTransformAt(y), offset: Math.min(1, y / maxScroll)}); }
-    if (VQ < maxScroll) kv.push({transform: vvTransformAt(VQ), offset: 1});
-    const fw = Math.min(1, .3 * YH / maxScroll), fp = Math.min(1, promptFade() / maxScroll);
-    vvKF = {vv: kv,
-      page: [{opacity:1, offset:0, easing:'ease-in-out'}, {opacity:0, offset:fw}, {opacity:0, offset:1}],
-      prompt: [{opacity:1, offset:0}, {opacity:0, offset:fp}, {opacity:0, offset:1}]};
-  }
-  applyVolvelleInline(Math.max(0, y0));
-  updateVolvelleScroll();
-}
-const promptFade = () => Math.min(36, .05 * innerHeight);     // "Scroll to View Details" is gone within ~36px
-// drawn by us: used whenever the page is at rest (sharpest), and on browsers without scroll timelines
-function applyVolvelleInline(y){
-  if (!geo) return;
-  const q = clamp01(y / VQ);
-  vv.style.transform = vvTransformAt(y);
-  page.style.opacity = y > 0 ? String(1 - smoother(y / (.3 * YH))) : '';
+  const y = Math.max(0, scrollY), H = LVH;
+  page.style.opacity = y > 0 ? String(1 - smoother(y / (.32 * H))) : '';
   tPrompt.style.opacity = String(1 - smoother(y / promptFade()));
+  vv.style.opacity = y > 0 ? String(1 - smoother((y - .04 * H) / (.44 * H))) : '';
+  // out of sight: the wheel rests, and carries on when you scroll back up
+  const away = y > .55 * H;
+  if (away && !wheelHeld){ wheelHeld = true; stopWheel(); }
+  else if (!away && wheelHeld){ wheelHeld = false; startUnder(); }
+  setSpinnable(y < .2 * H);
 }
-// while the page is actually moving, the browser drives the motion straight from the scroll position
-// (so it can't lag behind a phone's flick-scroll); once it stops, we take over again so it's drawn crisp
-let vvKF = null, idleTimer = null;
-function startScrollAnims(){
-  if (vvAnims.length || !vvKF || !scrollOn || closing) return;
-  try {
-    const timeline = new ScrollTimeline({source: document.scrollingElement || root, axis:'block'});
-    vvAnims = [vv.animate(vvKF.vv, {timeline, fill:'both'}),
-               page.animate(vvKF.page, {timeline, fill:'both'}),
-               tPrompt.animate(vvKF.prompt, {timeline, fill:'both'})];
-  } catch(e){ vvAnims.forEach(a => a.cancel()); vvAnims = []; vvKF = null; }
+function resetVolvelleFade(){
+  setSpinnable(false); wheelHeld = false;
+  page.style.opacity = ''; vv.style.opacity = '';
 }
-function stopScrollAnims(reapply = true){
-  if (reapply) applyVolvelleInline(Math.max(0, scrollY));
-  vvAnims.forEach(a => a.cancel()); vvAnims = [];
-}
-addEventListener('scroll', () => {
-  if (!scrollOn || closing || !vvKF) return;
-  startScrollAnims();
-  clearTimeout(idleTimer); idleTimer = setTimeout(() => stopScrollAnims(), 220);
-}, {passive:true});
 function setSpinnable(on){
   vv.classList.toggle('spinnable', on);
   if (on){ vv.setAttribute('role', 'button'); vv.tabIndex = 0; vv.setAttribute('aria-label', 'Turn the volvelle to the next photo'); }
@@ -886,36 +802,13 @@ vv.addEventListener('pointermove', e => { vv.style.cursor = onVolvelle(e) ? 'poi
 vv.addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ') && vv.classList.contains('spinnable') && !wheelHeld){ e.preventDefault(); e.stopPropagation(); spinNow(); }
 });
-function dropVolvelleScroll(){
-  setSpinnable(false);
-  clearTimeout(idleTimer);
-  vvAnims.forEach(a => a.cancel()); vvAnims = []; vvKF = null; geo = null;
-  page.style.opacity = '';
-  if (vvAway){ slot.appendChild(vv); vvAway = false; }
-  vv.style.width = vv.style.height = '';
-  slot2.style.visibility = '';
-}
-// on every scroll frame: whatever the browser isn't already doing
-function updateVolvelleScroll(){
-  if (!scrollOn || closing || !geo) return;
-  const y = Math.max(0, scrollY);
-  vq = clamp01(y / VQ);
-  if (!vvAnims.length) applyVolvelleInline(y);
-  slot2.style.visibility = vq >= 1 ? 'hidden' : '';        // all the way in: out of sight anyway
-  // the wheel holds still while it travels, and carries on once it's back on its page
-  if (y >= 1 && !wheelHeld){ wheelHeld = true; stopWheel(); }
-  else if (y < 1 && wheelHeld){ wheelHeld = false; startUnder(); }
-  setSpinnable(y < 1);
-}
-
 // same feel as the original site: glides in fast, settles softly; the tilt lags a little behind
 const placeEase = p => 1 - Math.pow(1 - p, 4.2) + Math.sin(p * Math.PI) * .02 * (1 - p);
 let allSettled = false;                                   // testing only
-function updateLanding(){
+function updateLanding(at){
   if (!scrollOn) return;
-  const y = allSettled ? 1e9 : scrollY;
+  const y = allSettled ? 1e9 : (at != null ? at : Math.max(0, scrollY));
   for (const p of pieces){
-    if (p.static){ p.el.style.visibility = 'visible'; p.last = vq >= 1 ? 1 : 0; continue; }
     const raw = clamp01((y - p.s0) / (p.s1 - p.s0));
     if (raw === p.last) continue;
     p.last = raw;
@@ -945,15 +838,31 @@ function updateLanding(){
   }
 }
 
+// On a phone, scroll positions arrive a little unevenly while you flick, which made the pieces
+// gliding in look jittery. There they follow a smoothed copy of the scroll position instead
+// (on a computer the scrolling itself is already smoothed).
+let ys = 0, following = null, lastFollow = 0, touchMode = matchMedia('(pointer: coarse)').matches;
+addEventListener('touchstart', () => { touchMode = true; }, {passive:true});
+addEventListener('wheel', () => { touchMode = false; }, {passive:true});
+function follow(now){
+  const target = Math.max(0, scrollY);
+  const dt = lastFollow ? Math.min(64, now - lastFollow) : 16; lastFollow = now;
+  ys += (target - ys) * (1 - Math.exp(-dt / 70));
+  if (Math.abs(target - ys) < .4) ys = target;
+  updateLanding(ys);
+  if (ys !== target && scrollOn) following = requestAnimationFrame(follow);
+  else { following = null; lastFollow = 0; }
+}
 let scrollQueued = false;
 function onScroll(){
   if (scrollQueued) return;
   scrollQueued = true;
   requestAnimationFrame(() => {
     scrollQueued = false;
-    updateVolvelleScroll();
-    updateLanding();
-    if (scrollOn) closeMe.classList.toggle('visible', scrollY < innerHeight * .18 && t >= END && !dir && !closePending);
+    updateVolvelleFade();
+    if (touchMode && !reduceMotion){ if (!following) following = requestAnimationFrame(follow); }
+    else { ys = Math.max(0, scrollY); updateLanding(ys); }
+    if (scrollOn) closeMe.classList.toggle('visible', scrollY < LVH * .18 && t >= END && !dir && !closePending);
     if (mouse.x >= 0) queueHit();
   });
 }
@@ -1005,7 +914,7 @@ flat.addEventListener('pointerleave', () => { mouse.x = -1; setLift(null); });
 flat.addEventListener('click', e => {
   const p = hitAt(e.clientX, e.clientY, false);
   if (!p) return;
-  if (e.pointerType !== 'mouse' && !reduceMotion && !(p.static && vq < 1)){   // a tap: pick it up and set it down
+  if (e.pointerType !== 'mouse' && !reduceMotion){        // a tap: pick it up and set it down
     p.el.querySelectorAll(':scope > img').forEach(im => im.animate([{transform:'none'}, {transform:`translateY(${-7 * S - 2}px) rotate(${p.r > 0 ? .6 : -.6}deg) scale(1.015)`, offset:.4}, {transform:'none'}],
       {duration:460, easing:'cubic-bezier(.3,.9,.4,1)'}));
   }
@@ -1048,7 +957,6 @@ render();
 window.__vvDebug = { at: v => { closing = false; t = v; sizeCanvas(); render(); }, END, C_END,
   finish: () => { closing = false; t = END; sizeCanvas(); render(); arrived(); },
   closeAt: v => { if (scrollOn) lockScroll(); stopWheel(); closing = true; cc = v; sizeCanvas(); render(); },
-  geo: () => ({YH, HOLD, VQ}),
   settle: v => { allSettled = v; pieces.concat(texts).forEach(q => q.last = -1); updateLanding(); } };   // for testing
 })();
 </script>
