@@ -8,6 +8,10 @@
 <meta property="og:title" content="Kindly Reply · Faith &amp; Rogelio">
 <meta property="og:description" content="Please RSVP by the 22nd of May, 2027.">
 <meta property="og:url" content="https://bungus.wedding/rsvp/">
+<meta property="og:image" content="https://bungus.wedding/assets/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#25635d">
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -258,14 +262,13 @@ footer .date{height:max(20px, calc(33 * var(--u)));width:auto;margin-top:clamp(1
 // linked Google Sheet. Each question's entry number comes from the form's pre-filled link.
 const GOOGLE_FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSe33Noh1DueFByzT6D8Ytep5P7NLRlzVGbZqndcqBpV3_0vtQ';
 const ENTRY = {
-  name:      '',    // Your full name
-  attending: '',    // Will you be attending our wedding?
-  guest:     '',    // Will you be bringing a guest?
-  guestName: '',    // Guest's Full Name
-  dietary:   '',    // dietary restrictions
-  song:      ''     // song suggestion
+  name:      '877086558',     // Your full name
+  attending: '1498135098',    // Will you be attending our wedding?
+  guest:     '1424661284',    // Will you be bringing a guest?
+  guestName: '',              // Guest's Full Name           (number still to come)
+  dietary:   '',              // dietary restrictions        (number still to come)
+  song:      ''               // song suggestion             (number still to come)
 };
-const READY = Object.values(ENTRY).every(Boolean);
 
 const $ = id => document.getElementById(id);
 const form = $('rsvp'), send = $('send'), thanks = $('thanks');
@@ -326,8 +329,14 @@ form.addEventListener('submit', async e => {
     guestName: fGuest.required ? fGuest.value.trim() : '',
     dietary: diet.value.trim(), song: $('fSong').value.trim()
   };
-  if (!READY){                       // not connected yet: open the Google Form instead
-    window.open(GOOGLE_FORM + '/viewform', '_blank', 'noopener');
+  // Any answer whose question isn't connected yet would be lost, so for that reply we open the
+  // Google Form instead, already filled in with everything we can, and they finish it there.
+  const missing = Object.keys(ENTRY).filter(k => !ENTRY[k] && v[k]);
+  if (missing.length){
+    const q = new URLSearchParams({usp:'pp_url'});
+    for (const k of Object.keys(ENTRY)) if (ENTRY[k] && v[k]) q.append('entry.' + ENTRY[k], v[k]);
+    window.open(GOOGLE_FORM + '/viewform?' + q.toString(), '_blank', 'noopener');
+    $('fine').textContent = 'We opened our RSVP form in a new tab with your answers filled in. Please finish and send it there.';
     return;
   }
   const body = new URLSearchParams();
