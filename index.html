@@ -294,7 +294,7 @@ a.tb{cursor:pointer}
     <div class="pc" data-dx="1" data-dy="0.4" data-r="8" data-delay="0.1" style="--x:627.0;--y:1875.0;--w:391.0;--h:202.0;z-index:28"><img data-src="assets/landing/calla-story-1.webp" alt="" decoding="async" draggable="false"></div>
     <div class="pc" data-dx="1" data-dy="0.4" data-r="8" data-delay="0.14" style="--x:716.5;--y:1834.5;--w:336.0;--h:283.0;z-index:29"><img data-src="assets/landing/calla-story-2.webp" alt="" decoding="async" draggable="false"></div>
     <div class="pc" data-dx="-1" data-dy="0.4" data-r="-8" data-delay="0.1" style="--x:141.5;--y:1792.5;--w:49.0;--h:220.0;z-index:30"><img data-src="assets/landing/amaranthus-small.webp" alt="" decoding="async" draggable="false"></div>
-    <div class="pc" data-dx="-1" data-dy="0.3" data-r="-5" data-delay="0.04" data-link="rsvp" role="link" tabindex="0" aria-label="Kindly RSVP (opens the RSVP form in a new tab)" style="--x:101.5;--y:1246.0;--w:689.0;--h:469.0;z-index:31"><img data-src="assets/landing/rsvp.webp" alt="Kindly RSVP — click here" decoding="async" draggable="false"></div>
+    <div class="pc" data-dx="-1" data-dy="0.3" data-r="-5" data-delay="0.04" data-link="rsvp" role="link" tabindex="0" aria-label="Kindly RSVP" style="--x:101.5;--y:1246.0;--w:689.0;--h:469.0;z-index:31"><img data-src="assets/landing/rsvp.webp" alt="Kindly RSVP — click here" decoding="async" draggable="false"></div>
     <div class="pc" data-dx="-1" data-dy="0.3" data-r="-8" data-delay="0.12" style="--x:152.5;--y:747.0;--w:204.0;--h:502.0;z-index:32"><img data-src="assets/landing/leaf.webp" alt="" decoding="async" draggable="false"></div>
   </section>
   </div>
@@ -613,6 +613,7 @@ function close(){
   foldUp();
 }
 function foldUp(){
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   closePending = false;
   closeMe.classList.remove('visible');
   lockScroll();
@@ -925,11 +926,16 @@ flat.addEventListener('keydown', e => {
 });
 
 // ── the RSVP / Finer Details / Our Story pages aren't built yet ──
-const RSVP_FORM = 'https://forms.gle/DzVbxrkgfnn1exZP7';
 const PAGE_NAMES = {details:'The Finer Details page', story:'Our Story page'};
 const toastEl = $('toast'); let toastTimer = null;
 function openLink(name){
-  if (name === 'rsvp'){ window.open(RSVP_FORM, '_blank', 'noopener'); return; }
+  if (name === 'rsvp'){
+    // so "Go back" (or the browser's back button) returns here, past the envelope
+    history.replaceState(null, '', '#landing');
+    try { sessionStorage.setItem('landingY', String(Math.round(scrollY))); } catch(e){}
+    location.href = 'rsvp/';
+    return;
+  }
   toastEl.textContent = `${PAGE_NAMES[name] || 'That page'} is coming soon`;
   toastEl.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
@@ -954,6 +960,19 @@ function stopCountdown(){ clearTimeout(cdTimer); cdTimer = null; }
 tickCountdown(); stopCountdown();       // right numbers from the start
 
 render();
+
+if (location.hash === '#landing'){
+  ready.then(() => {
+    if (t > 0 || dir) return;
+    t = END; sizeCanvas(); render(); arrived();
+    // back to the spot they left from (or the top of the landing page)
+    let y = innerHeight;
+    try { const saved = +sessionStorage.getItem('landingY'); if (saved > 0) y = saved; } catch(e){}
+    const toLanding = () => scrollTo(0, y);
+    toLanding(); requestAnimationFrame(toLanding);
+    if (lenis) lenis.scrollTo(y, {immediate:true, force:true});
+  });
+}
 window.__vvDebug = { at: v => { closing = false; t = v; sizeCanvas(); render(); }, END, C_END,
   finish: () => { closing = false; t = END; sizeCanvas(); render(); arrived(); },
   closeAt: v => { if (scrollOn) lockScroll(); stopWheel(); closing = true; cc = v; sizeCanvas(); render(); },
