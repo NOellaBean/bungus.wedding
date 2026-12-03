@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kindly Reply · Faith &amp; Rogelio</title>
+<meta name="description" content="RSVP for Faith &amp; Rogelio’s wedding — June 26, 2027. Kindly reply by the 22nd of May, 2027.">
+<meta property="og:title" content="Kindly Reply · Faith &amp; Rogelio">
+<meta property="og:description" content="Please RSVP by the 22nd of May, 2027.">
+<meta property="og:url" content="https://bungus.wedding/rsvp/">
+<meta property="og:image" content="https://bungus.wedding/assets/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#25635d">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
+<style>
+/* Sizes follow the Canva page (designed 1366 px wide): --u is one Canva pixel on this screen.
+   Anything people read or tap has a floor, so it stays comfortable on a phone. */
+:root{
+  --teal:#25635d; --ink:#203f3b; --cream:#f4ebdd; --card:#f2e9da; --gold:#b9a06b; --gold-deep:#a48a55;
+  --choice:#e2dccd; --line:#8f9c93; --err:#a5482a;
+  --u:calc(min(100vw, 1500px) / 1366);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--teal);-webkit-text-size-adjust:100%}
+body{
+  min-height:100vh;background:var(--teal);color:var(--cream);
+  font-family:'Cormorant Garamond',Garamond,Georgia,serif;
+  -webkit-font-smoothing:antialiased;
+}
+img{display:block;max-width:100%}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:4px;border-radius:4px}
+
+/* ── top ── */
+.back{display:inline-block;padding:10px 8px;margin:-10px -8px;line-height:0;transition:opacity .2s ease, transform .2s ease}
+.back:hover{opacity:.8;transform:translateX(-2px)}
+.back img{height:var(--bh, 24px);width:auto;max-width:none}
+.back-top{position:absolute;left:calc(104 * var(--u));top:calc(107 * var(--u));--bh:max(17px, calc(29 * var(--u)))}
+@media (max-width:640px){ .back-top{left:18px;top:22px} }
+
+.hero{display:flex;flex-direction:column;align-items:center;text-align:center;
+  padding:calc(213 * var(--u)) 6vw 0}
+@media (max-width:640px){ .hero{padding-top:84px} }
+.hero h1 img{width:clamp(250px, calc(550 * var(--u)), 600px);height:auto}
+.hero .icon{width:clamp(118px, calc(195 * var(--u)), 210px);margin-top:calc(24 * var(--u))}
+.intro{
+  max-width:min(88vw, max(330px, calc(660 * var(--u))));
+  margin-top:clamp(28px, calc(66 * var(--u)), 72px);
+  font-style:italic;font-weight:400;
+  font-size:clamp(18px, calc(27.5 * var(--u)), 29px);line-height:1.38;letter-spacing:.005em;
+}
+.intro p{text-wrap:balance}
+.intro p + p{margin-top:1.05em}
+.intro strong{font-weight:500;color:#fff8ea;white-space:nowrap}
+
+/* ── the card ── */
+.card-wrap{display:flex;justify-content:center;padding:clamp(36px, calc(88 * var(--u)), 96px) 4vw 0}
+.card{
+  width:min(92vw, max(560px, calc(842 * var(--u))));
+  background:var(--card);color:var(--ink);
+  border-radius:clamp(16px, calc(24 * var(--u)), 26px);
+  padding:clamp(34px, calc(70 * var(--u)), 76px) clamp(22px, calc(66 * var(--u)), 72px) clamp(30px, calc(56 * var(--u)), 60px);
+  box-shadow:0 30px 60px -30px rgba(8,30,27,.55), 0 2px 0 rgba(255,255,255,.35) inset;
+  /* a fine gold rule just inside the edge, like the invitation card */
+  outline:1px solid rgba(185,160,107,.55);outline-offset:calc(-1 * clamp(9px, calc(14 * var(--u)), 15px));
+  position:relative;
+}
+
+.field{border:0;min-width:0}
+.field + .field{margin-top:clamp(28px, calc(46 * var(--u)), 50px)}
+.q, legend.q{
+  display:block;width:100%;
+  font-style:italic;font-weight:500;
+  font-size:clamp(19px, calc(25.5 * var(--u)), 27px);line-height:1.3;color:var(--ink);
+  margin-bottom:12px;text-wrap:pretty;
+}
+.req{color:var(--gold-deep);font-style:normal;margin-left:2px}
+.note{display:block;margin-top:4px;font-weight:400;font-size:.82em;line-height:1.35;color:#4c625c}
+
+input[type=text], input[type=email], textarea{
+  display:block;width:100%;
+  font:inherit;font-style:normal;font-weight:500;color:var(--ink);
+  font-size:clamp(19px, calc(24 * var(--u)), 25px);line-height:1.3;
+  padding:.62em .8em;
+  background:#f8f2e7;border:1px solid var(--line);border-radius:10px;
+  transition:border-color .2s ease, box-shadow .2s ease, background .2s ease;
+  -webkit-appearance:none;appearance:none;
+}
+textarea{resize:none;overflow:hidden;min-height:2.6em}
+input::placeholder, textarea::placeholder{color:#8d9890;font-style:italic;font-weight:400}
+input:hover, textarea:hover{border-color:#6f8077}
+input:focus, textarea:focus{outline:none;border-color:var(--gold);background:#fbf7ef;box-shadow:0 0 0 3px rgba(185,160,107,.28)}
+
+/* answer choices: cards with a little gold dot */
+.choices{display:grid;gap:12px}
+.choice{
+  position:relative;display:flex;align-items:center;gap:.8em;
+  padding:.78em 1em;border-radius:12px;cursor:pointer;
+  background:var(--choice);border:1px solid transparent;
+  font-size:clamp(19px, calc(25 * var(--u)), 26px);line-height:1.25;font-weight:500;color:var(--ink);
+  transition:background .2s ease, border-color .2s ease, box-shadow .2s ease, transform .15s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.choice:hover{background:#ddd5c3}
+.choice:active{transform:scale(.995)}
+.choice input{position:absolute;opacity:0;pointer-events:none}
+.dot{
+  flex:none;width:1.05em;height:1.05em;border-radius:50%;
+  border:1.5px solid #7b8b82;background:#f8f2e7;
+  display:grid;place-items:center;transition:border-color .2s ease;
+}
+.dot::after{content:'';width:.5em;height:.5em;border-radius:50%;background:var(--gold);transform:scale(0);transition:transform .25s cubic-bezier(.3,1.5,.6,1)}
+.choice:has(input:checked){background:#f7efdf;border-color:var(--gold);box-shadow:0 6px 16px -10px rgba(120,95,40,.55)}
+.choice input:checked + .dot{border-color:var(--gold)}
+.choice input:checked + .dot::after{transform:scale(1)}
+.choice input:focus-visible + .dot{outline:2px solid var(--gold);outline-offset:3px}
+.choice.checked{background:#f7efdf;border-color:var(--gold)}          /* for browsers without :has() */
+
+.reveal{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .4s ease, opacity .3s ease, margin-top .4s ease;margin-top:0 !important}
+.reveal > div{overflow:hidden}
+.reveal.open{grid-template-rows:1fr;opacity:1;margin-top:clamp(28px, calc(46 * var(--u)), 50px) !important}
+.reveal > div > .q{padding-top:2px}
+
+.err{display:none;margin-top:8px;font-style:italic;font-size:clamp(16px, calc(20 * var(--u)), 21px);color:var(--err)}
+.field.bad .err{display:block}
+.field.bad input, .field.bad textarea{border-color:var(--err);box-shadow:0 0 0 3px rgba(165,72,42,.14)}
+.field.bad .choice{border-color:rgba(165,72,42,.45)}
+
+.submit{
+  display:block;width:100%;margin-top:clamp(32px, calc(52 * var(--u)), 56px);
+  font:inherit;font-style:italic;font-weight:500;font-size:clamp(22px, calc(30 * var(--u)), 31px);
+  color:var(--ink);background:var(--gold);border:0;border-radius:12px;
+  padding:.55em 1em .6em;cursor:pointer;
+  box-shadow:0 10px 22px -14px rgba(90,70,25,.8);
+  transition:background .2s ease, transform .15s ease, box-shadow .2s ease;
+}
+.submit:hover{background:#c3ab78;transform:translateY(-1px);box-shadow:0 14px 26px -14px rgba(90,70,25,.85)}
+.submit:active{transform:translateY(0)}
+.submit[disabled]{cursor:default;opacity:.75;transform:none}
+.fine{margin-top:16px;text-align:center;font-style:italic;font-size:clamp(15px, calc(18 * var(--u)), 19px);color:#5d6f69}
+.fine a{color:var(--ink)}
+
+/* after sending */
+.thanks{text-align:center;padding:clamp(10px, calc(24 * var(--u)), 26px) 0}
+.thanks .icon{width:clamp(96px, calc(140 * var(--u)), 150px);margin:0 auto 18px;filter:brightness(.92)}
+.thanks h2{font-style:italic;font-weight:500;font-size:clamp(30px, calc(46 * var(--u)), 48px);line-height:1.15;color:var(--ink)}
+.thanks p{margin:14px auto 0;max-width:30em;font-style:italic;font-size:clamp(19px, calc(25 * var(--u)), 26px);line-height:1.4;color:#33504b}
+.thanks .again{display:inline-block;margin-top:26px;font-family:inherit;font-weight:500;font-style:italic;font-size:clamp(17px, calc(21 * var(--u)), 22px);color:var(--ink);background:none;border:0;border-bottom:1px solid var(--gold);cursor:pointer;padding:2px 0}
+
+/* ── bottom ── */
+footer{display:flex;flex-direction:column;align-items:center;padding:clamp(56px, calc(141 * var(--u)), 150px) 6vw clamp(56px, calc(96 * var(--u)), 104px)}
+footer .back{--bh:max(18px, calc(30 * var(--u)))}
+footer .names{width:clamp(230px, calc(500 * var(--u)), 540px);margin-top:clamp(34px, calc(53 * var(--u)), 56px)}
+footer .date{height:max(20px, calc(33 * var(--u)));width:auto;margin-top:clamp(14px, calc(28 * var(--u)), 30px)}
+
+/* gentle entrance */
+.rise{opacity:0;transform:translateY(16px);animation:rise .9s cubic-bezier(.2,.7,.2,1) forwards}
+@keyframes rise{to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){ .rise{animation:none;opacity:1;transform:none} .reveal{transition:none} }
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+
+<a class="back back-top rise" href="/#landing" data-back style="animation-delay:.1s"><img src="../assets/rsvp/goback.svg" alt="Go back"></a>
+
+<header class="hero">
+  <h1 class="rise" style="animation-delay:.15s"><img src="../assets/rsvp/title.svg" alt="Kindly Reply"></h1>
+  <img class="icon rise" src="../assets/rsvp/icon.svg" alt="" style="animation-delay:.3s">
+  <div class="intro rise" style="animation-delay:.45s">
+    <p>Thank you for taking the time to RSVP! We look forward to seeing you!</p>
+    <p>Please note that we’re only able to accommodate the guests named on your invitation. If a plus-one has been included for you, you may insert their name within the RSVP form.</p>
+    <p>We kindly ask that all responses be submitted by <strong>the 22nd of May, 2027</strong>.</p>
+  </div>
+</header>
+
+<main class="card-wrap">
+  <section class="card rise" style="animation-delay:.6s" aria-labelledby="formTitle">
+    <h2 id="formTitle" class="sr">RSVP form</h2>
+
+    <form id="rsvp" novalidate>
+      <div class="field" data-need="name">
+        <label class="q" for="fName">Your full name<span class="req" aria-hidden="true">*</span></label>
+        <input id="fName" name="name" type="text" autocomplete="name" required>
+        <p class="err" id="eName">Please tell us your name.</p>
+      </div>
+
+      <div class="field" data-need="email">
+        <label class="q" for="fEmail">Your email<span class="req" aria-hidden="true">*</span>
+          <span class="note">Just in case we need to send you an update.</span></label>
+        <input id="fEmail" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required>
+        <p class="err" id="eEmail">Please check your email address.</p>
+      </div>
+
+      <fieldset class="field" data-need="attending">
+        <legend class="q">Will you be attending our wedding?<span class="req" aria-hidden="true">*</span></legend>
+        <div class="choices">
+          <label class="choice"><input type="radio" name="attending" value="Joyfully Accepts" required><span class="dot"></span><span>Joyfully accepts</span></label>
+          <label class="choice"><input type="radio" name="attending" value="Regretfully Declines"><span class="dot"></span><span>Regretfully declines</span></label>
+        </div>
+        <p class="err">Please choose one.</p>
+      </fieldset>
+
+      <fieldset class="field" data-need="guest">
+        <legend class="q">Will you be bringing a guest?<span class="req" aria-hidden="true">*</span>
+          <span class="note">Additional guests are only accommodated if a plus-one is indicated on your invitation.</span></legend>
+        <div class="choices">
+          <label class="choice"><input type="radio" name="guest" value="Yes, I will be bringing my invited guest" required><span class="dot"></span><span>Yes, I will be bringing my invited guest</span></label>
+          <label class="choice"><input type="radio" name="guest" value="No, I will be attending alone"><span class="dot"></span><span>No, I will be attending alone</span></label>
+          <label class="choice"><input type="radio" name="guest" value="My invitation does not include a plus-one"><span class="dot"></span><span>My invitation does not include a plus-one</span></label>
+        </div>
+        <p class="err">Please choose one.</p>
+      </fieldset>
+
+      <div class="field reveal" id="guestWrap" data-need="guestName">
+        <div>
+          <label class="q" for="fGuest">Your guest’s full name<span class="req" aria-hidden="true">*</span></label>
+          <input id="fGuest" name="guestName" type="text" autocomplete="off">
+          <p class="err">Please add your guest’s name.</p>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="q" for="fDiet">If you have any dietary restrictions, please let us know!</label>
+        <textarea id="fDiet" name="dietary" rows="1"></textarea>
+      </div>
+
+      <div class="field">
+        <label class="q" for="fSong">Is there a song of your choice that would get you on the dance floor? We’d love to hear your suggestion!</label>
+        <input id="fSong" name="song" type="text" autocomplete="off">
+      </div>
+
+      <button class="submit" type="submit" id="send">Submit</button>
+      <p class="fine" id="fine">Your reply goes straight to Faith &amp; Rogelio.</p>
+    </form>
+
+    <div class="thanks" id="thanks" hidden tabindex="-1" aria-live="polite">
+      <img class="icon" src="../assets/rsvp/icon.svg" alt="">
+      <h2 id="thanksTitle">Thank you!</h2>
+      <p id="thanksText"></p>
+      <button class="again" type="button" id="again">Reply for someone else</button>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <a class="back" href="/#landing" data-back><img src="../assets/rsvp/goback2.svg" alt="Go back"></a>
+  <img class="names" src="../assets/rsvp/names.svg" alt="Faith and Rogelio">
+  <img class="date" src="../assets/rsvp/date.svg" alt="6.26.27">
+</footer>
+
+<script>
+(() => {
+'use strict';
+// ── WHERE REPLIES GO ────────────────────────────────────────────────────
+// Replies are sent to Faith & Rogelio's Google Form ("RSVP Form"), which puts each one in its
+// linked Google Sheet. Each question's entry number comes from the form's pre-filled link.
+const GOOGLE_FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSe33Noh1DueFByzT6D8Ytep5P7NLRlzVGbZqndcqBpV3_0vtQ';
+const ENTRY = {
+  name:      '877086558',     // Your full name
+  attending: '1498135098',    // Will you be attending our wedding?
+  guest:     '1424661284',    // Will you be bringing a guest?
+  guestName: '',              // Guest's Full Name           (number still to come)
+  dietary:   '',              // dietary restrictions        (number still to come)
+  song:      ''               // song suggestion             (number still to come)
+};
+
+const $ = id => document.getElementById(id);
+const form = $('rsvp'), send = $('send'), thanks = $('thanks');
+const guestWrap = $('guestWrap'), fGuest = $('fGuest');
+
+// ── go back: straight back to where they were on the main page ──
+document.querySelectorAll('[data-back]').forEach(a => a.addEventListener('click', e => {
+  let fromSite = false;
+  try { fromSite = document.referrer && new URL(document.referrer).origin === location.origin; } catch(_){}
+  if (fromSite && history.length > 1){ e.preventDefault(); history.back(); }
+}));
+
+// ── choices: highlight (also for browsers without :has), guest name only when bringing one ──
+function syncChoices(){
+  form.querySelectorAll('.choice').forEach(c => c.classList.toggle('checked', c.querySelector('input').checked));
+  const bringing = form.elements['guest'].value === 'Yes, I will be bringing my invited guest';
+  guestWrap.classList.toggle('open', bringing);
+  fGuest.required = bringing;
+  fGuest.tabIndex = bringing ? 0 : -1;
+  guestWrap.setAttribute('aria-hidden', String(!bringing));
+}
+form.addEventListener('change', e => { syncChoices(); clearBad(e.target.closest('.field')); });
+form.addEventListener('input', e => clearBad(e.target.closest('.field')));
+syncChoices();
+
+// the dietary box grows as they type
+const diet = $('fDiet');
+const grow = () => { diet.style.height = 'auto'; diet.style.height = diet.scrollHeight + 2 + 'px'; };
+diet.addEventListener('input', grow);
+
+// ── checking ──
+const emailOk = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+function clearBad(field){ if (field) field.classList.remove('bad'); }
+function check(){
+  const bad = [];
+  const need = (name, ok) => { const f = form.querySelector(`[data-need="${name}"]`); f.classList.toggle('bad', !ok); if (!ok) bad.push(f); };
+  need('name', $('fName').value.trim().length > 1);
+  need('email', emailOk($('fEmail').value.trim()));
+  need('attending', !!form.elements['attending'].value);
+  need('guest', !!form.elements['guest'].value);
+  need('guestName', !fGuest.required || fGuest.value.trim().length > 1);
+  return bad;
+}
+
+// ── sending ──
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  const bad = check();
+  if (bad.length){
+    bad[0].scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'center'});
+    const first = bad[0].querySelector('input, textarea');
+    if (first) setTimeout(() => first.focus({preventScroll:true}), 350);
+    return;
+  }
+  const v = {
+    name: $('fName').value.trim(), email: $('fEmail').value.trim(),
+    attending: form.elements['attending'].value, guest: form.elements['guest'].value,
+    guestName: fGuest.required ? fGuest.value.trim() : '',
+    dietary: diet.value.trim(), song: $('fSong').value.trim()
+  };
+  // Any answer whose question isn't connected yet would be lost, so for that reply we open the
+  // Google Form instead, already filled in with everything we can, and they finish it there.
+  const missing = Object.keys(ENTRY).filter(k => !ENTRY[k] && v[k]);
+  if (missing.length){
+    const q = new URLSearchParams({usp:'pp_url'});
+    for (const k of Object.keys(ENTRY)) if (ENTRY[k] && v[k]) q.append('entry.' + ENTRY[k], v[k]);
+    window.open(GOOGLE_FORM + '/viewform?' + q.toString(), '_blank', 'noopener');
+    $('fine').textContent = 'We opened our RSVP form in a new tab with your answers filled in. Please finish and send it there.';
+    return;
+  }
+  const body = new URLSearchParams();
+  body.append('emailAddress', v.email);
+  for (const k of Object.keys(ENTRY)) if (v[k]) body.append('entry.' + ENTRY[k], v[k]);
+  send.disabled = true; send.textContent = 'Sending…';
+  try {
+    // Google doesn't let pages read its reply, so a request that goes through counts as sent
+    await fetch(GOOGLE_FORM + '/formResponse', {method:'POST', mode:'no-cors', body});
+    showThanks(v);
+  } catch(err){
+    send.disabled = false; send.textContent = 'Submit';
+    $('fine').innerHTML = 'That didn’t send — please check your connection and try again, or <a href="' + GOOGLE_FORM + '/viewform" target="_blank" rel="noopener">reply here instead</a>.';
+  }
+});
+
+function showThanks(v){
+  const first = v.name.split(/\s+/)[0];
+  const coming = v.attending === 'Joyfully Accepts';
+  $('thanksTitle').textContent = coming ? `Thank you, ${first}!` : `Thank you for letting us know, ${first}.`;
+  $('thanksText').textContent = coming
+    ? 'We can’t wait to celebrate with you on the 26th of June. Your reply is on its way to us.'
+    : 'You’ll be missed, and we’ll be thinking of you on the day. Thank you for replying.';
+  form.hidden = true; thanks.hidden = false;
+  thanks.classList.remove('rise'); void thanks.offsetWidth; thanks.classList.add('rise');
+  thanks.focus({preventScroll:true});
+  thanks.closest('.card').scrollIntoView({behavior:'smooth', block:'start'});
+}
+$('again').addEventListener('click', () => {
+  form.reset(); syncChoices(); grow();
+  send.disabled = false; send.textContent = 'Submit';
+  thanks.hidden = true; form.hidden = false;
+  $('fName').focus();
+});
+})();
+</script>
+</body>
+</html>
