@@ -242,11 +242,15 @@ a.tb{cursor:pointer}
 }
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
-/* RSVP: the card comes up toward you until its teal fills the screen, then the RSVP page fades in */
+/* RSVP: the card's teal blooms out from its oval until it fills the screen, then the RSVP page fades in */
 .zoom{position:fixed;inset:0;z-index:1000;overflow:hidden;touch-action:none}
-.zoom > .zc{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.zoom > .zc{position:absolute;left:0;top:0;transform-origin:0 0}
 .zoom .zc img{display:block;width:100%;height:100%;user-select:none;-webkit-user-drag:none}
-.zoom .zf{position:absolute;left:8.42%;top:14.18%;width:83.16%;height:71.64%;border-radius:50%;background:#034646;opacity:0}   /* the card's plain oval */
+.zoom > .zb{position:absolute;inset:0;background:#034646;opacity:0}    /* the bloom of colour */
+.zoom > .zb.soft{
+  -webkit-mask-image:radial-gradient(circle var(--br) at var(--bx) var(--by), #000 50%, transparent 100%);
+          mask-image:radial-gradient(circle var(--br) at var(--bx) var(--by), #000 50%, transparent 100%);
+}
 html.zoom-return{background:#25635d}              /* back from the RSVP page: teal from the very first frame */
 html.zoom-return body{transition:none}
 </style>
@@ -959,19 +963,13 @@ function openLink(name, p){
   clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
 }
 
-// ── RSVP ZOOM ──────────────────────────────────────────────────────────
-// The card comes up toward you, its plain teal oval swallowing the words, until that colour
-// fills the screen; the RSVP page (the same teal) then fades its words in. Coming back, the
-// teal shrinks back down into the card.
+// ── RSVP BLOOM ─────────────────────────────────────────────────────────
+// Tap the card: it drifts gently toward you while its teal seeps out from its oval, softly, until
+// the colour fills the screen, easing into the RSVP page's own teal. The RSVP page then fades its
+// words in. Coming back, the colour gathers back into the card as it settles into place.
 const CARD_TEAL = '#034646', RSVP_TEAL = '#25635d';
 const OVAL = {cx:.5, cy:.4995, a:.4158, b:.3582};       // the card's plain oval, as parts of its picture
-const ZOOM_MS = 1000, ZOOM_BACK_MS = 900, ZOOM_EASE = 'cubic-bezier(.5,0,.35,1)';
-const FILL_FRAMES = [
-  {offset:0,   opacity:0, backgroundColor:CARD_TEAL},
-  {offset:.16, opacity:0},
-  {offset:.58, opacity:1, backgroundColor:CARD_TEAL},
-  {offset:1,   opacity:1, backgroundColor:RSVP_TEAL}
-];
+const ZOOM_MS = 1100, ZOOM_BACK_MS = 1050;
 let zoom = null;                                      // {el, p} while it's showing
 function localMatrix(el){
   const cs = getComputedStyle(el), t = cs.transform;
@@ -979,28 +977,44 @@ function localMatrix(el){
   const [ox, oy] = cs.transformOrigin.split(' ').map(parseFloat);
   return new DOMMatrix().translate(ox, oy).multiply(new DOMMatrix(t)).translate(-ox, -oy);
 }
-// where the card is on screen right now (lifted, tilted, or still sliding in), and the path from
-// there to its oval covering the whole screen, in even steps of how big it looks
+// The bloom has a soft, feathered edge (a radial fade whose size is animated), so the colour seems
+// to seep out of the card rather than being wiped on. Browsers that can't animate it get a plain fade.
+const SOFT_BLOOM = !!(window.CSS && CSS.registerProperty);
+if (SOFT_BLOOM) try { CSS.registerProperty({name:'--br', syntax:'<length>', inherits:false, initialValue:'0px'}); } catch(e){}
+// where the card is on screen right now (lifted, tilted, or still sliding in), and how the
+// push-in and the bloom go from there
 function zoomFrames(p){
   const w = p.el.offsetWidth, h = p.el.offsetHeight, fr = flat.getBoundingClientRect();
   const m = new DOMMatrix().translate(fr.left + p.el.offsetLeft, fr.top + p.el.offsetTop)
     .multiply(localMatrix(p.el)).multiply(localMatrix(p.img));
-  const cx = OVAL.cx * w, cy = OVAL.cy * h, c0 = m.transformPoint(new DOMPoint(cx, cy));
+  const cx = OVAL.cx * w, cy = OVAL.cy * h, c = m.transformPoint(new DOMPoint(cx, cy));
   const s0 = Math.hypot(m.a, m.b), r0 = Math.atan2(m.b, m.a) * 180 / Math.PI;
   const VW = root.clientWidth, VH = innerHeight;
-  const s1 = 1.05 * Math.hypot(VW / 2 / (OVAL.a * w), VH / 2 / (OVAL.b * h));
-  const frames = [];
-  for (let i = 0, N = 14; i <= N; i++){
-    const u = i / N, s = s0 * Math.pow(s1 / s0, u);
-    const x = c0.x + (VW / 2 - c0.x) * u, y = c0.y + (VH / 2 - c0.y) * u;
-    frames.push({offset:u, transform:`translate(${x.toFixed(2)}px,${y.toFixed(2)}px) rotate(${(r0 * (1 - u)).toFixed(3)}deg) scale(${s.toFixed(5)}) translate(${(-cx).toFixed(2)}px,${(-cy).toFixed(2)}px)`});
-  }
-  return {frames, w, h, onScreen: c0.y > -.1 * VH && c0.y < 1.1 * VH};
+  // the card comes gently toward you (a little bigger, a little nearer the middle)
+  const at = (k, r, sc) => `translate(${(c.x + (VW / 2 - c.x) * k).toFixed(2)}px,${(c.y + (VH / 2 - c.y) * k).toFixed(2)}px) rotate(${r.toFixed(3)}deg) scale(${sc.toFixed(5)}) translate(${(-cx).toFixed(2)}px,${(-cy).toFixed(2)}px)`;
+  const lift = [
+    {offset:0, transform:at(0, r0, s0), easing:'cubic-bezier(.3,.1,.25,1)'},
+    {offset:1, transform:at(.22, 0, s0 * 1.3)}
+  ];
+  // the colour: a soft glow over the card's oval that spreads until it covers every corner
+  const r1 = OVAL.a * w * s0 * 1.05;
+  const far = Math.max(Math.hypot(c.x, c.y), Math.hypot(VW - c.x, c.y), Math.hypot(c.x, VH - c.y), Math.hypot(VW - c.x, VH - c.y));
+  const r2 = 2.04 * far;                  // its solid core (half the radius) just reaches the farthest corner at the end
+  const bloom = SOFT_BLOOM ? [
+    {offset:0,   '--br':`${r1.toFixed(1)}px`, backgroundColor:CARD_TEAL, easing:'cubic-bezier(.42,0,.22,1)'},
+    {offset:.7,  backgroundColor:RSVP_TEAL},
+    {offset:1,   '--br':`${r2.toFixed(1)}px`, backgroundColor:RSVP_TEAL}
+  ] : [
+    {offset:0, opacity:0, backgroundColor:CARD_TEAL, easing:'cubic-bezier(.42,0,.3,1)'},
+    {offset:1, opacity:1, backgroundColor:RSVP_TEAL}
+  ];
+  const glow = SOFT_BLOOM ? [{offset:0, opacity:0, easing:'cubic-bezier(.2,.6,.35,1)'}, {offset:.26, opacity:1}, {offset:1, opacity:1}] : null;
+  return {lift, bloom, glow, w, h, bx:c.x, by:c.y, onScreen: c.y > -.1 * VH && c.y < 1.1 * VH};
 }
 function buildZoom(p, f){
   const el = document.createElement('div');
   el.className = 'zoom'; el.setAttribute('aria-hidden', 'true');
-  el.innerHTML = `<div class="zc" style="width:${f.w}px;height:${f.h}px"><img alt="" draggable="false"><div class="zf"></div></div>`;
+  el.innerHTML = `<div class="zc"><img alt="" draggable="false"></div><div class="zb"></div>`;
   el.querySelector('img').src = p.img.currentSrc || p.img.src;
   const hold = e => { e.preventDefault(); e.stopPropagation(); };       // nothing scrolls underneath
   el.addEventListener('wheel', hold, {passive:false});
@@ -1010,12 +1024,14 @@ function buildZoom(p, f){
   return zoom = {el, p};
 }
 function playZoom(z, f, back, ms){
-  const zc = z.el.firstChild;
+  const zc = z.el.firstChild, zb = z.el.lastChild;
   zc.style.width = f.w + 'px'; zc.style.height = f.h + 'px';
-  const timing = {duration:ms, easing:ZOOM_EASE, fill:'both', direction: back ? 'reverse' : 'normal'};
-  const a = zc.animate(f.frames, timing);
-  zc.lastChild.animate(FILL_FRAMES, timing);
-  return a.finished;
+  zb.style.setProperty('--bx', f.bx.toFixed(1) + 'px'); zb.style.setProperty('--by', f.by.toFixed(1) + 'px');
+  zb.classList.toggle('soft', SOFT_BLOOM);
+  const timing = {duration:ms, fill:'both', direction: back ? 'reverse' : 'normal'};
+  zc.animate(f.lift, timing);
+  if (f.glow) zb.animate(f.glow, {...timing, composite:'replace'});
+  return zb.animate(f.bloom, timing).finished;
 }
 function zoomToRsvp(p){
   if (zoom) return;
@@ -1024,9 +1040,11 @@ function zoomToRsvp(p){
   const f = zoomFrames(p), shadow = getComputedStyle(p.img).filter;
   const z = buildZoom(p, f);
   setLift(null);
-  if (shadow && shadow !== 'none')        // the shadow it had while lifted melts away as it rises
-    z.el.querySelector('img').animate([{filter:shadow}, {filter:'drop-shadow(0 0 0 rgba(32,63,59,0))'}], {duration:380, easing:'ease-out', fill:'forwards'});
-  playZoom(z, f, false, ZOOM_MS).then(() => { z.el.style.background = RSVP_TEAL; location.href = 'rsvp/'; });
+  if (shadow && shadow !== 'none')        // the shadow it had while lifted softens away
+    z.el.querySelector('img').animate([{filter:shadow}, {filter:'drop-shadow(0 0 0 rgba(32,63,59,0))'}], {duration:500, easing:'ease-out', fill:'forwards'});
+  // the RSVP page starts loading once the colour has all but filled the screen, so there's no pause
+  playZoom(z, f, false, ZOOM_MS).then(() => { z.el.style.background = RSVP_TEAL; });
+  setTimeout(() => { location.href = 'rsvp/'; }, ZOOM_MS * .74);
 }
 function zoomBack(){
   const z = zoom; if (!z) return;
@@ -1045,7 +1063,8 @@ function zoomBack(){
 // back from the RSVP page with the browser keeping this page as it was: shrink back into the card
 addEventListener('pageshow', e => { if (e.persisted && zoom) zoomBack(); });
 // the RSVP page loads faster once it's been fetched ahead of time
-ready.then(() => setTimeout(() => ['rsvp/', 'assets/rsvp/title.svg', 'assets/rsvp/icon.svg', 'assets/rsvp/goback.svg', 'assets/rsvp/goback2.svg']
+ready.then(() => setTimeout(() => ['rsvp/', 'assets/rsvp/title.svg', 'assets/rsvp/icon.svg', 'assets/rsvp/goback.svg', 'assets/rsvp/goback2.svg',
+  'assets/fonts/cormorant-garamond.woff2', 'assets/fonts/cormorant-garamond-italic.woff2']
   .forEach(href => { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = href; document.head.appendChild(l); }), 2500));
 
 // ── COUNTDOWN ──────────────────────────────────────────────────────────

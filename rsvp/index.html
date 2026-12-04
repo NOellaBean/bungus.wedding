@@ -14,10 +14,12 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#25635d">
 <link rel="icon" href="data:,">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
+<link rel="preload" href="../assets/fonts/cormorant-garamond-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/cormorant-garamond.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+/* Cormorant Garamond (SIL Open Font License), kept here so the words never change font mid-fade */
+@font-face{font-family:'Cormorant Garamond';font-style:normal;font-weight:400 600;font-display:block;src:url(../assets/fonts/cormorant-garamond.woff2) format('woff2')}
+@font-face{font-family:'Cormorant Garamond';font-style:italic;font-weight:400 600;font-display:block;src:url(../assets/fonts/cormorant-garamond-italic.woff2) format('woff2')}
 /* Sizes follow the Canva page (designed 1366 px wide): --u is one Canva pixel on this screen.
    Anything people read or tap has a floor, so it stays comfortable on a phone. */
 :root{
@@ -159,7 +161,7 @@ footer .names{width:clamp(230px, calc(500 * var(--u)), 540px);margin-top:clamp(3
 footer .date{height:max(20px, calc(33 * var(--u)));width:auto;margin-top:clamp(14px, calc(28 * var(--u)), 30px)}
 
 /* gentle entrance */
-.rise{opacity:0;transform:translateY(16px);animation:rise .9s cubic-bezier(.2,.7,.2,1) forwards}
+.rise{opacity:0;transform:translateY(10px);animation:rise 1s cubic-bezier(.25,.6,.3,1) forwards}
 @keyframes rise{to{opacity:1;transform:none}}
 @media (prefers-reduced-motion: reduce){ .rise{animation:none;opacity:1;transform:none} .reveal{transition:none} }
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -170,12 +172,12 @@ body.leaving{opacity:0;pointer-events:none}
 </head>
 <body>
 
-<a class="back back-top rise" href="/#landing" data-back style="animation-delay:.1s"><img src="../assets/rsvp/goback.svg" alt="Go back"></a>
+<a class="back back-top rise" href="/#landing" data-back style="animation-delay:.25s"><img src="../assets/rsvp/goback.svg" alt="Go back"></a>
 
 <header class="hero">
-  <h1 class="rise" style="animation-delay:.15s"><img src="../assets/rsvp/title.svg" alt="Kindly Reply"></h1>
-  <img class="icon rise" src="../assets/rsvp/icon.svg" alt="" style="animation-delay:.3s">
-  <div class="intro rise" style="animation-delay:.45s">
+  <h1 class="rise" style="animation-delay:.04s"><img src="../assets/rsvp/title.svg" alt="Kindly Reply"></h1>
+  <img class="icon rise" src="../assets/rsvp/icon.svg" alt="" style="animation-delay:.14s">
+  <div class="intro rise" style="animation-delay:.24s">
     <p>Thank you for taking the time to RSVP! We look forward to seeing you!</p>
     <p>Please note that we’re only able to accommodate the guests named on your invitation. If a plus-one has been included for you, you may insert their name within the RSVP form.</p>
     <p>We kindly ask that all responses be submitted by <strong>the 22nd of May, 2027</strong>.</p>
@@ -183,7 +185,7 @@ body.leaving{opacity:0;pointer-events:none}
 </header>
 
 <main class="card-wrap">
-  <section class="card rise" style="animation-delay:.6s" aria-labelledby="formTitle">
+  <section class="card rise" style="animation-delay:.34s" aria-labelledby="formTitle">
     <h2 id="formTitle" class="sr">RSVP form</h2>
 
     <form id="rsvp" novalidate>
