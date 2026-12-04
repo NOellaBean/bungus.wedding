@@ -241,7 +241,16 @@ a.tb{cursor:pointer}
   transition:opacity .3s ease, transform .3s ease;
 }
 .toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* RSVP: the card comes up toward you until its teal fills the screen, then the RSVP page fades in */
+.zoom{position:fixed;inset:0;z-index:1000;overflow:hidden;touch-action:none}
+.zoom > .zc{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.zoom .zc img{display:block;width:100%;height:100%;user-select:none;-webkit-user-drag:none}
+.zoom .zf{position:absolute;left:8.42%;top:14.18%;width:83.16%;height:71.64%;border-radius:50%;background:#034646;opacity:0}   /* the card's plain oval */
+html.zoom-return{background:#25635d}              /* back from the RSVP page: teal from the very first frame */
+html.zoom-return body{transition:none}
 </style>
+<script>try { if (location.hash === '#landing' && sessionStorage.getItem('rsvpZoom') === '1' && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('zoom-return'); } catch(e){}</script>
 </head>
 <body>
 
@@ -926,27 +935,118 @@ flat.addEventListener('click', e => {
     p.el.querySelectorAll(':scope > img').forEach(im => im.animate([{transform:'none'}, {transform:`translateY(${-7 * S - 2}px) rotate(${p.r > 0 ? .6 : -.6}deg) scale(1.015)`, offset:.4}, {transform:'none'}],
       {duration:460, easing:'cubic-bezier(.3,.9,.4,1)'}));
   }
-  if (p.link) openLink(p.link);
+  if (p.link) openLink(p.link, p);
 });
 flat.addEventListener('keydown', e => {
-  if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.link){ e.preventDefault(); openLink(e.target.dataset.link); }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.link){
+    e.preventDefault(); openLink(e.target.dataset.link, pieces.find(q => q.el === e.target));
+  }
 });
 
 // ── the RSVP / Finer Details / Our Story pages aren't built yet ──
 const PAGE_NAMES = {details:'The Finer Details page', story:'Our Story page'};
 const toastEl = $('toast'); let toastTimer = null;
-function openLink(name){
+function openLink(name, p){
   if (name === 'rsvp'){
     // so "Go back" (or the browser's back button) returns here, past the envelope
     history.replaceState(null, '', '#landing');
     try { sessionStorage.setItem('landingY', String(Math.round(scrollY))); } catch(e){}
-    location.href = 'rsvp/';
+    zoomToRsvp(p);
     return;
   }
   toastEl.textContent = `${PAGE_NAMES[name] || 'That page'} is coming soon`;
   toastEl.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
 }
+
+// ── RSVP ZOOM ──────────────────────────────────────────────────────────
+// The card comes up toward you, its plain teal oval swallowing the words, until that colour
+// fills the screen; the RSVP page (the same teal) then fades its words in. Coming back, the
+// teal shrinks back down into the card.
+const CARD_TEAL = '#034646', RSVP_TEAL = '#25635d';
+const OVAL = {cx:.5, cy:.4995, a:.4158, b:.3582};       // the card's plain oval, as parts of its picture
+const ZOOM_MS = 1000, ZOOM_BACK_MS = 900, ZOOM_EASE = 'cubic-bezier(.5,0,.35,1)';
+const FILL_FRAMES = [
+  {offset:0,   opacity:0, backgroundColor:CARD_TEAL},
+  {offset:.16, opacity:0},
+  {offset:.58, opacity:1, backgroundColor:CARD_TEAL},
+  {offset:1,   opacity:1, backgroundColor:RSVP_TEAL}
+];
+let zoom = null;                                      // {el, p} while it's showing
+function localMatrix(el){
+  const cs = getComputedStyle(el), t = cs.transform;
+  if (!t || t === 'none') return new DOMMatrix();
+  const [ox, oy] = cs.transformOrigin.split(' ').map(parseFloat);
+  return new DOMMatrix().translate(ox, oy).multiply(new DOMMatrix(t)).translate(-ox, -oy);
+}
+// where the card is on screen right now (lifted, tilted, or still sliding in), and the path from
+// there to its oval covering the whole screen, in even steps of how big it looks
+function zoomFrames(p){
+  const w = p.el.offsetWidth, h = p.el.offsetHeight, fr = flat.getBoundingClientRect();
+  const m = new DOMMatrix().translate(fr.left + p.el.offsetLeft, fr.top + p.el.offsetTop)
+    .multiply(localMatrix(p.el)).multiply(localMatrix(p.img));
+  const cx = OVAL.cx * w, cy = OVAL.cy * h, c0 = m.transformPoint(new DOMPoint(cx, cy));
+  const s0 = Math.hypot(m.a, m.b), r0 = Math.atan2(m.b, m.a) * 180 / Math.PI;
+  const VW = root.clientWidth, VH = innerHeight;
+  const s1 = 1.05 * Math.hypot(VW / 2 / (OVAL.a * w), VH / 2 / (OVAL.b * h));
+  const frames = [];
+  for (let i = 0, N = 14; i <= N; i++){
+    const u = i / N, s = s0 * Math.pow(s1 / s0, u);
+    const x = c0.x + (VW / 2 - c0.x) * u, y = c0.y + (VH / 2 - c0.y) * u;
+    frames.push({offset:u, transform:`translate(${x.toFixed(2)}px,${y.toFixed(2)}px) rotate(${(r0 * (1 - u)).toFixed(3)}deg) scale(${s.toFixed(5)}) translate(${(-cx).toFixed(2)}px,${(-cy).toFixed(2)}px)`});
+  }
+  return {frames, w, h, onScreen: c0.y > -.1 * VH && c0.y < 1.1 * VH};
+}
+function buildZoom(p, f){
+  const el = document.createElement('div');
+  el.className = 'zoom'; el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = `<div class="zc" style="width:${f.w}px;height:${f.h}px"><img alt="" draggable="false"><div class="zf"></div></div>`;
+  el.querySelector('img').src = p.img.currentSrc || p.img.src;
+  const hold = e => { e.preventDefault(); e.stopPropagation(); };       // nothing scrolls underneath
+  el.addEventListener('wheel', hold, {passive:false});
+  el.addEventListener('touchmove', hold, {passive:false});
+  document.body.appendChild(el);
+  p.img.style.visibility = 'hidden';
+  return zoom = {el, p};
+}
+function playZoom(z, f, back, ms){
+  const zc = z.el.firstChild;
+  zc.style.width = f.w + 'px'; zc.style.height = f.h + 'px';
+  const timing = {duration:ms, easing:ZOOM_EASE, fill:'both', direction: back ? 'reverse' : 'normal'};
+  const a = zc.animate(f.frames, timing);
+  zc.lastChild.animate(FILL_FRAMES, timing);
+  return a.finished;
+}
+function zoomToRsvp(p){
+  if (zoom) return;
+  try { sessionStorage.setItem('rsvpZoom', '1'); } catch(e){}
+  if (reduceMotion || !p || !p.img.complete || !p.img.naturalWidth){ location.href = 'rsvp/'; return; }
+  const f = zoomFrames(p), shadow = getComputedStyle(p.img).filter;
+  const z = buildZoom(p, f);
+  setLift(null);
+  if (shadow && shadow !== 'none')        // the shadow it had while lifted melts away as it rises
+    z.el.querySelector('img').animate([{filter:shadow}, {filter:'drop-shadow(0 0 0 rgba(32,63,59,0))'}], {duration:380, easing:'ease-out', fill:'forwards'});
+  playZoom(z, f, false, ZOOM_MS).then(() => { z.el.style.background = RSVP_TEAL; location.href = 'rsvp/'; });
+}
+function zoomBack(){
+  const z = zoom; if (!z) return;
+  try { sessionStorage.removeItem('rsvpZoom'); } catch(e){}
+  const done = () => { z.el.remove(); z.p.img.style.visibility = ''; if (zoom === z) zoom = null; };
+  z.el.getAnimations({subtree:true}).forEach(a => a.cancel());
+  const f = zoomFrames(z.p);
+  if (!f.onScreen || reduceMotion){
+    z.el.style.background = RSVP_TEAL; z.el.firstChild.style.display = 'none';
+    z.el.animate([{opacity:1}, {opacity:0}], {duration:450, easing:'ease', fill:'forwards'}).finished.then(done);
+    return;
+  }
+  z.el.style.background = '';
+  playZoom(z, f, true, ZOOM_BACK_MS).then(done);
+}
+// back from the RSVP page with the browser keeping this page as it was: shrink back into the card
+addEventListener('pageshow', e => { if (e.persisted && zoom) zoomBack(); });
+// the RSVP page loads faster once it's been fetched ahead of time
+ready.then(() => setTimeout(() => ['rsvp/', 'assets/rsvp/title.svg', 'assets/rsvp/icon.svg', 'assets/rsvp/goback.svg', 'assets/rsvp/goback2.svg']
+  .forEach(href => { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = href; document.head.appendChild(l); }), 2500));
 
 // ── COUNTDOWN ──────────────────────────────────────────────────────────
 const WEDDING = new Date('2027-06-26T00:00:00-05:00');   // June 26, 2027, Dallas time
@@ -969,8 +1069,22 @@ tickCountdown(); stopCountdown();       // right numbers from the start
 render();
 
 if (location.hash === '#landing'){
+  // came back from the RSVP page (fresh load): start on its teal, then shrink back into the card
+  let cover = null;
+  if (root.classList.contains('zoom-return')){
+    cover = document.createElement('div'); cover.className = 'zoom'; cover.style.background = RSVP_TEAL;
+    document.body.appendChild(cover);
+    setTimeout(() => { if (cover) uncover(); }, 6000);      // never left on teal, whatever happens
+  }
+  const uncover = () => {
+    root.classList.remove('zoom-return');
+    if (!cover) return;
+    try { sessionStorage.removeItem('rsvpZoom'); } catch(e){}
+    const c = cover; cover = null;
+    c.animate([{opacity:1}, {opacity:0}], {duration:450, easing:'ease', fill:'forwards'}).finished.then(() => c.remove());
+  };
   ready.then(() => {
-    if (t > 0 || dir) return;
+    if (t > 0 || dir){ uncover(); return; }
     t = END; sizeCanvas(); render(); arrived();
     // back to the spot they left from (or the top of the landing page)
     let y = innerHeight;
@@ -978,6 +1092,18 @@ if (location.hash === '#landing'){
     const toLanding = () => scrollTo(0, y);
     toLanding(); requestAnimationFrame(toLanding);
     if (lenis) lenis.scrollTo(y, {immediate:true, force:true});
+    if (!cover) return;
+    // once the card is loaded and settled in its spot, the teal shrinks back into it
+    const p = pieces.find(q => q.link === 'rsvp'), t0 = performance.now();
+    const loaded = p.img.decode ? p.img.decode().catch(() => {}) : Promise.resolve();
+    Promise.race([loaded, new Promise(r => setTimeout(r, 1500))]).then(function check(){
+      if (!cover) return;
+      const placed = p.img.complete && p.img.naturalWidth && p.last >= 1 && document.body.classList.contains('ready');
+      if (!placed){ if (performance.now() - t0 < 1800) requestAnimationFrame(check); else uncover(); return; }
+      buildZoom(p, zoomFrames(p));
+      cover.remove(); cover = null; root.classList.remove('zoom-return');
+      zoomBack();
+    });
   });
 }
 window.__vvDebug = { at: v => { closing = false; t = v; sizeCanvas(); render(); }, END, C_END,
