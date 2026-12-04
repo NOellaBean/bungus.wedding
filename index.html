@@ -98,7 +98,7 @@ html.lenis, html.lenis body{height:auto}
 .vv > *{position:absolute;display:block;user-select:none;-webkit-user-drag:none;pointer-events:none}
 .vv.spinnable{pointer-events:auto;-webkit-tap-highlight-color:transparent;outline:none}
 .vv.spinnable:focus-visible .vv-top{outline:2px solid var(--prompt);outline-offset:6px;border-radius:50%}
-.vv-wheel{left:-1.726%;top:-1.856%;width:104.022%;height:104.022%;transform-origin:49.95% 49.95%}   /* ornate frame + photo wheel; its photo disk sits exactly under the top */
+.vv-wheel{left:-.858%;top:-.617%;width:101.9%;height:101.9%;transform-origin:49.95% 49.95%}   /* ornate frame + photo wheel: its photo disk fits inside the top's circle, and each photo centres on the window */
 .vv-top{left:9.745%;top:8.083%;width:80.296%;height:83.399%}
 
 /* ── THE VOLVELLE PAGE (same layout as the Canva page, in its own coordinates:
@@ -527,18 +527,33 @@ function play(d){
 //    (so the photos come round in order 1 → 2 → 3 → 4) ──
 const TURN_MS = 5000, HOLD_MS = 2000;
 let wheelAngle = 0, turn = null, turnTimer = null;
+// The wheel is turned a frame at a time from here, not by a browser animation: a browser animation
+// lifts the wheel (and the top over it) onto their own layers, which the phone draws at the
+// volvelle's small layout size and then stretches, so it would go soft while turning and snap back
+// to sharp when it stopped. Turned this way, it's drawn at full sharpness the whole time.
+function bezier(x1, y1, x2, y2){
+  const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx, cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+  const X = t => ((ax * t + bx) * t + cx) * t, dX = t => (3 * ax * t + 2 * bx) * t + cx, Y = t => ((ay * t + by) * t + cy) * t;
+  return x => { let t = x; for (let i = 0; i < 6; i++){ const d = dX(t); if (Math.abs(d) < 1e-6) break; t -= (X(t) - x) / d; } return Y(Math.min(1, Math.max(0, t))); };
+}
+const linear = u => u, spinEase = bezier(.45, .05, .25, 1);
+function setWheel(a){ wheel.style.transform = a ? `rotate(${a.toFixed(3)}deg)` : ''; }
+function tweenWheel(a0, a1, dur, ease, extra, done){
+  const t0 = performance.now();
+  turn = Object.assign({a0, a1, dur, cur:a0}, extra);
+  const me = turn;
+  const step = now => {
+    if (turn !== me) return;
+    const u = Math.min(1, (now - t0) / dur);
+    me.cur = a0 + (a1 - a0) * ease(u); setWheel(me.cur);
+    if (u < 1){ me.raf = requestAnimationFrame(step); return; }
+    turn = null; wheelAngle = a1 % 360; setWheel(wheelAngle); done();
+  };
+  me.raf = requestAnimationFrame(step);
+}
 function turnWheel(){
   const a0 = wheelAngle, a1 = Math.floor((a0 - .01) / 90) * 90;     // on to the next photo
-  const dur = TURN_MS * (a0 - a1) / 90;
-  const anim = wheel.animate([{transform:`rotate(${a0}deg)`}, {transform:`rotate(${a1}deg)`}],
-    {duration:dur, easing:'linear', fill:'forwards'});
-  turn = {anim, a0, a1, dur};
-  anim.onfinish = () => {
-    wheelAngle = a1 % 360;
-    wheel.style.transform = `rotate(${wheelAngle}deg)`;
-    anim.cancel(); turn = null;
-    turnTimer = setTimeout(turnWheel, HOLD_MS);
-  };
+  tweenWheel(a0, a1, TURN_MS * (a0 - a1) / 90, linear, {}, () => { turnTimer = setTimeout(turnWheel, HOLD_MS); });
 }
 const FIRST_TURN_MS = 800;                      // first turn starts this soon after the volvelle lands
 function startUnder(delay){
@@ -549,14 +564,9 @@ function startUnder(delay){
 function stopWheel(){
   clearTimeout(turnTimer); turnTimer = null;
   if (turn){
-    // read the angle it's actually at (a click-turn eases, so it isn't a straight line)
-    const est = turn.a0 + (turn.a1 - turn.a0) * clamp01((turn.anim.currentTime || 0) / turn.dur);
-    let ang = est;
-    const m = getComputedStyle(wheel).transform.match(/matrix\(([^,]+),\s*([^,]+)/);
-    if (m){ const a = Math.atan2(+m[2], +m[1]) * 180 / Math.PI; ang = a + 360 * Math.round((est - a) / 360); }
-    wheelAngle = ang;
-    turn.anim.onfinish = null; turn.anim.cancel(); turn = null;
-    wheel.style.transform = `rotate(${wheelAngle}deg)`;
+    cancelAnimationFrame(turn.raf);
+    wheelAngle = turn.cur; turn = null;
+    setWheel(wheelAngle);
   }
 }
 // click or tap the volvelle: it turns to the next photo right away (a few clicks queue up),
@@ -566,18 +576,10 @@ function spinNow(){
   stopWheel();
   const a0 = wheelAngle, a1 = next != null ? next : Math.floor((a0 - .01) / 90) * 90;
   const dur = reduceMotion ? 1 : 520 + 380 * Math.min(2, (a0 - a1) / 90);
-  const anim = wheel.animate([{transform:`rotate(${a0}deg)`}, {transform:`rotate(${a1}deg)`}],
-    {duration:dur, easing:'cubic-bezier(.45,.05,.25,1)', fill:'forwards'});
-  turn = {anim, a0, a1, dur, fast:true};
-  anim.onfinish = () => {
-    wheelAngle = a1 % 360;
-    wheel.style.transform = `rotate(${wheelAngle}deg)`;
-    anim.cancel(); turn = null;
-    if (!reduceMotion) turnTimer = setTimeout(turnWheel, HOLD_MS);
-  };
+  tweenWheel(a0, a1, dur, spinEase, {fast:true}, () => { if (!reduceMotion) turnTimer = setTimeout(turnWheel, HOLD_MS); });
 }
 function resetUnder(){ stopWheel(); }       // freeze where it is while it goes back in
-function rewindWheel(){ stopWheel(); wheelAngle = 0; wheel.style.transform = ''; }
+function rewindWheel(){ stopWheel(); wheelAngle = 0; setWheel(0); }
 
 function arrived(){
   envUnit.setAttribute('aria-label', 'Envelope is open');
