@@ -49,6 +49,11 @@ a{color:inherit}
   padding:calc(213 * var(--u)) 6vw 0}
 @media (max-width:640px){ .hero{padding-top:84px} }
 .hero h1 img{width:clamp(250px, calc(550 * var(--u)), 600px);height:auto}
+.hero h1 .ttl{position:relative;display:inline-block;line-height:0}
+/* arriving from the card: the title catches the light once, like gold foil */
+.hero h1 .sheen{position:absolute;inset:0;opacity:0;pointer-events:none;
+  background:linear-gradient(105deg,transparent 40%,rgba(255,244,214,.9) 50%,transparent 60%) no-repeat;background-size:300% 100%;
+  -webkit-mask:url(../assets/rsvp/title.svg) center/100% 100% no-repeat;mask:url(../assets/rsvp/title.svg) center/100% 100% no-repeat}
 .hero .icon{width:clamp(118px, calc(195 * var(--u)), 210px);margin-top:calc(24 * var(--u))}
 .intro{
   max-width:min(88vw, max(330px, calc(660 * var(--u))));
@@ -175,7 +180,7 @@ body.leaving{opacity:0;pointer-events:none}
 <a class="back back-top rise" href="/#landing" data-back style="animation-delay:.25s"><img src="../assets/rsvp/goback.svg" alt="Go back"></a>
 
 <header class="hero">
-  <h1 class="rise" style="animation-delay:.04s"><img src="../assets/rsvp/title.svg" alt="Kindly Reply"></h1>
+  <h1 class="rise" style="animation-delay:.04s"><span class="ttl"><img src="../assets/rsvp/title.svg" alt="Kindly Reply"><span class="sheen" id="sheen"></span></span></h1>
   <img class="icon rise" src="../assets/rsvp/icon.svg" alt="" style="animation-delay:.14s">
   <div class="intro rise" style="animation-delay:.24s">
     <p>Thank you for taking the time to RSVP! We look forward to seeing you!</p>
@@ -281,6 +286,11 @@ const guestWrap = $('guestWrap'), fGuest = $('fGuest');
 
 // ── go back: straight back to where they were on the main page ──
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+try {
+  if (!calm && sessionStorage.getItem('rsvpZoom') === '1')
+    $('sheen').animate([{opacity:0, backgroundPosition:'120% 0'}, {opacity:1, offset:.15}, {opacity:1, offset:.75}, {opacity:0, backgroundPosition:'-20% 0'}],
+      {duration:1300, delay:380, easing:'cubic-bezier(.4,.1,.3,1)', fill:'both'});
+} catch(e){}
 document.querySelectorAll('[data-back]').forEach(a => a.addEventListener('click', e => {
   if (e.metaKey || e.ctrlKey || e.shiftKey || e.button > 0) return;     // opening it in a new tab
   let fromSite = false;
