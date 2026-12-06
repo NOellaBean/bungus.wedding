@@ -263,7 +263,7 @@ a.tb{cursor:pointer}
 html.zoom-return{background:#25635d}              /* back from the RSVP page: teal from the very first frame */
 html.zoom-return body{transition:none}
 </style>
-<script>try { if (location.hash === '#landing' && sessionStorage.getItem('rsvpZoom') === '1' && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('zoom-return'); } catch(e){}</script>
+<script>try { if (/^#(return|landing)$/.test(location.hash) && sessionStorage.getItem('rsvpZoom') === '1' && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('zoom-return'); } catch(e){}</script>
 </head>
 <body>
 
@@ -963,8 +963,9 @@ const PAGE_NAMES = {details:'The Finer Details page', story:'Our Story page'};
 const toastEl = $('toast'); let toastTimer = null;
 function openLink(name, p){
   if (name === 'rsvp'){
-    // so "Go back" (or the browser's back button) returns here, past the envelope
-    history.replaceState(null, '', '#landing');
+    // so "Go back" (or the browser's back button) returns here, past the envelope. (Not "#landing":
+    // that's the landing section's own name, and Safari would jump to the top of it on the way back.)
+    history.replaceState(null, '', '#return');
     try { sessionStorage.setItem('landingY', String(Math.round(scrollY))); } catch(e){}
     zoomToRsvp(p);
     return;
@@ -1163,7 +1164,20 @@ tickCountdown(); stopCountdown();       // right numbers from the start
 
 render();
 
-if (location.hash === '#landing'){
+// keeps the page at y until it stays there (Safari can move it once more as the page finishes loading)
+function holdScroll(y, ms){
+  return new Promise(done => {
+    const t0 = performance.now(); let still = 0;
+    const step = () => {
+      if (Math.abs(scrollY - y) > 1){ scrollTo(0, y); if (lenis) lenis.scrollTo(y, {immediate:true, force:true}); still = 0; }
+      else still++;
+      if ((still > 8 && document.readyState === 'complete') || performance.now() - t0 > ms) return done();
+      requestAnimationFrame(step);
+    };
+    step();
+  });
+}
+if (/^#(return|landing)$/.test(location.hash)){
   // came back from the RSVP page (fresh load): start on its teal, then shrink back into the card
   let cover = null;
   if (root.classList.contains('zoom-return')){
@@ -1184,15 +1198,15 @@ if (location.hash === '#landing'){
     // back to the spot they left from (or the top of the landing page)
     let y = innerHeight;
     try { const saved = +sessionStorage.getItem('landingY'); if (saved > 0) y = saved; } catch(e){}
-    const toLanding = () => scrollTo(0, y);
-    toLanding(); requestAnimationFrame(toLanding);
-    if (lenis) lenis.scrollTo(y, {immediate:true, force:true});
+    const held = holdScroll(y, 1400);
     if (!cover) return;
-    // once the card is loaded and settled in its spot, the teal shrinks back into it
-    const p = pieces.find(q => q.link === 'rsvp'), t0 = performance.now();
+    // once the page is back at the card and the card is loaded and settled, the teal melts back into it
+    const p = pieces.find(q => q.link === 'rsvp');
     const loaded = p.img.decode ? p.img.decode().catch(() => {}) : Promise.resolve();
-    Promise.race([loaded, new Promise(r => setTimeout(r, 1500))]).then(function check(){
+    let t0 = 0;
+    Promise.all([held, Promise.race([loaded, new Promise(r => setTimeout(r, 1500))])]).then(function check(){
       if (!cover) return;
+      t0 = t0 || performance.now();
       const placed = p.img.complete && p.img.naturalWidth && p.last >= 1 && document.body.classList.contains('ready');
       if (!placed){ if (performance.now() - t0 < 1800) requestAnimationFrame(check); else uncover(); return; }
       zoom = {el:cover, p};                // the teal cover hands over to the melt, played backwards
