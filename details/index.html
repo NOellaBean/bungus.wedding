@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Details · Faith &amp; Rogelio</title>
+<meta name="description" content="Everything for Faith &amp; Rogelio’s wedding on June 26, 2027: the ceremony at St. Francis of Assisi in Frisco, the reception at the Venetian Terrace in Irving, the itinerary, attire, travel, rooms and answers to your questions.">
+<meta property="og:title" content="The Details · Faith &amp; Rogelio">
+<meta property="og:description" content="June 26, 2027 · St. Francis of Assisi, Frisco · The Venetian Terrace, Irving">
+<meta property="og:url" content="https://bungus.wedding/details/">
+<meta property="og:image" content="https://bungus.wedding/assets/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f2e9da">
+<link rel="icon" href="data:,">
+<link rel="preload" href="../assets/fonts/cormorant-garamond-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/cinzel.woff2" as="font" type="font/woff2" crossorigin>
+<script>if (/[?&]layer\b/.test(location.search) && window.parent !== window) document.documentElement.classList.add('layer', 'wait');</script>
+<style>
+/* Cormorant Garamond and Cinzel (SIL Open Font License), kept on the site so nothing swaps mid-fade */
+@font-face{font-family:'Cormorant Garamond';font-style:normal;font-weight:400 600;font-display:block;src:url(../assets/fonts/cormorant-garamond.woff2) format('woff2')}
+@font-face{font-family:'Cormorant Garamond';font-style:italic;font-weight:400 600;font-display:block;src:url(../assets/fonts/cormorant-garamond-italic.woff2) format('woff2')}
+@font-face{font-family:'Cinzel';font-style:normal;font-weight:400 700;font-display:block;src:url(../assets/fonts/cinzel.woff2) format('woff2')}
+
+/* Sizes follow the Canva page (1024 units wide): --u is one Canva unit on this screen, and --s is the
+   same with a floor, so on a phone the words and drawings stay a comfortable size. */
+:root{
+  --cream:#f2e9da; --ink:#203f3b; --teal:#25635d; --soft:#4f6660; --line:rgba(255,255,255,.6);
+  --u:calc(min(100vw, 1400px) / 1024);
+  --s:max(var(--u), .8px);
+  --col:min(90vw, calc(560 * var(--s)));
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--cream);-webkit-text-size-adjust:100%}
+body{background:var(--cream);color:var(--ink);font-family:'Cormorant Garamond',Garamond,Georgia,serif;-webkit-font-smoothing:antialiased;
+  transition:opacity .36s ease}
+body.leaving{opacity:0;pointer-events:none}
+html.layer, html.layer body{overscroll-behavior:none}
+img{display:block;max-width:100%;height:auto}
+a{color:inherit}
+:focus-visible{outline:2px solid #b9a06b;outline-offset:4px;border-radius:4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ── the top: the church, with "The Details" in white script ── */
+.hero{position:relative;height:max(220px, calc(261 * var(--u)));overflow:hidden;display:grid;place-items:center;
+  background:#2b2a22 url(../assets/details/hero.jpg) center 71% / cover no-repeat}
+.hero::before{content:'';position:absolute;inset:0;background:rgba(0,0,0,.31)}            /* as in the design */
+.hero h1{position:relative;line-height:0}
+.hero h1 img{width:max(280px, calc(493 * var(--u)))}
+.top-back{position:absolute;left:max(16px, calc(36 * var(--u)));top:max(16px, calc(26 * var(--u)));z-index:1;
+  font:400 max(15px, calc(18 * var(--u)))/1 'Cinzel',serif;letter-spacing:.1em;color:#fffaf0;text-decoration:none;
+  text-shadow:0 1px 8px rgba(0,0,0,.45);padding:12px 10px;margin:-12px -10px;opacity:.95;transition:opacity .2s ease, transform .2s ease}
+.top-back:hover{opacity:1;transform:translateX(-2px)}
+
+/* ── sections ── */
+section{display:flex;flex-direction:column;align-items:center;text-align:center;
+  padding:max(52px, calc(72 * var(--s))) 5vw max(58px, calc(80 * var(--s)))}
+section + section{border-top:1px solid var(--line)}
+.head{line-height:0;margin-bottom:max(30px, calc(40 * var(--s)))}
+.head img{width:calc(var(--w) * var(--s))}
+.caps{font:700 calc(21 * var(--s))/1.2 'Cinzel',serif;letter-spacing:.04em;color:var(--ink)}
+.it{font-style:italic;font-weight:400;font-size:calc(23 * var(--s));line-height:1.13}
+.para{max-width:var(--col);font-style:italic;font-weight:400;font-size:calc(23 * var(--s));line-height:1.22;text-wrap:pretty}
+.para + .para{margin-top:1em}
+.addr{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.16em;text-decoration-color:rgba(32,63,59,.55);transition:text-decoration-color .2s ease}
+.addr:hover{text-decoration-color:var(--ink)}
+.place + .caps{margin-top:max(30px, calc(40 * var(--s)))}
+.place{margin-top:max(12px, calc(16 * var(--s)))}
+.date{font-style:italic;font-size:calc(25 * var(--s));letter-spacing:.01em}
+.date sup{font-size:.55em;vertical-align:.75em;line-height:0;margin-left:.04em}
+
+/* the ornate buttons from the design */
+.btn{display:inline-block;line-height:0;margin-top:max(30px, calc(40 * var(--s)));border-radius:6px;
+  transition:transform .35s cubic-bezier(.2,.7,.3,1), filter .35s ease;-webkit-tap-highlight-color:transparent}
+.btn img{width:calc(var(--w) * var(--s))}
+.btn:hover{transform:translateY(-3px);filter:drop-shadow(0 8px 10px rgba(32,63,59,.16))}
+.btn:active{transform:translateY(-1px) scale(.99)}
+
+/* the itinerary: each little drawing with its time, laid out as in the design */
+.itin{display:grid;grid-template-columns:repeat(2, calc(196 * var(--s)));justify-content:center;column-gap:calc(8 * var(--s));row-gap:max(18px, calc(26 * var(--s)))}
+.itin figure{display:flex;justify-content:center;align-items:flex-start}
+.itin img{width:calc(var(--w) * var(--s));margin-top:calc(var(--dy, 0) * var(--s))}
+.itin .last{grid-column:1 / -1}
+
+/* the hotel */
+.hotel{width:calc(317 * var(--s));margin-bottom:max(26px, calc(34 * var(--s)))}
+.stay-addr{margin-top:1.2em;font-style:italic;font-size:calc(23 * var(--s));line-height:1.3}
+.stay-addr a{text-decoration:none}
+.stay-addr a.addr{text-decoration:underline}
+
+/* questions */
+.faq{display:grid;grid-template-columns:repeat(2, minmax(0, calc(430 * var(--s))));justify-content:center;column-gap:calc(84 * var(--s));
+  row-gap:max(34px, calc(48 * var(--s)));width:100%}
+.faq div{display:flex;flex-direction:column;align-items:center}
+.faq dt{font:400 calc(23 * var(--s))/1.15 'Cinzel',serif;letter-spacing:.1em;max-width:calc(430 * var(--s));min-height:2.3em;
+  display:flex;align-items:flex-end;justify-content:center;text-wrap:balance}
+.faq dd{margin-top:max(14px, calc(20 * var(--s)));font-style:italic;font-size:calc(22 * var(--s));line-height:1.2;letter-spacing:.045em;
+  color:#2c4a45;text-wrap:pretty}
+@media (max-width:720px){
+  .faq{grid-template-columns:minmax(0, 92vw);row-gap:34px}
+  .faq dt{min-height:0}
+}
+
+/* the closing photo */
+.closing{padding-top:max(40px, calc(44 * var(--s)));padding-bottom:max(44px, calc(56 * var(--s)))}
+.photo{width:calc(389 * var(--s));max-width:88vw}
+.hope{margin-top:max(22px, calc(30 * var(--s)));font:400 calc(29 * var(--s))/1.2 'Cinzel',serif;letter-spacing:.03em}
+
+/* ── the footer ── */
+footer{background:var(--teal);color:#f4ebdd;text-align:center;padding:max(30px, calc(28 * var(--s))) 6vw max(70px, calc(110 * var(--s)))}
+.nav{display:flex;justify-content:center;flex-wrap:wrap;gap:.2em max(26px, calc(34 * var(--s)))}
+.nav a{font:400 max(19px, calc(30 * var(--u)))/1.4 'Cinzel',serif;letter-spacing:.06em;text-decoration:none;color:#f4ebdd;
+  padding:6px 4px;transition:opacity .2s ease, transform .2s ease;display:inline-block}
+.nav a:hover{opacity:.8}
+.nav a.prev:hover{transform:translateX(-2px)}
+.nav a.next:hover{transform:translateX(2px)}
+.mono{width:calc(122 * var(--s));margin:max(14px, calc(16 * var(--s))) auto 0}
+.contact{margin-top:max(30px, calc(40 * var(--s)));font-style:italic;font-size:calc(24 * var(--s));line-height:1.25}
+
+/* things drift up softly as you reach them */
+.rv{opacity:0;transform:translateY(14px);transition:opacity .9s cubic-bezier(.25,.6,.3,1), transform .9s cubic-bezier(.25,.6,.3,1)}
+.rv.in{opacity:1;transform:none}
+html.wait .rv{transition:none;opacity:0;transform:translateY(14px)}
+.hero h1.rv{transform:translateY(8px)}
+@media (prefers-reduced-motion:reduce){ .rv, html.wait .rv{opacity:1;transform:none;transition:none} body{transition:none} }
+
+/* a gentle note for the links that are still to come */
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%, 12px);opacity:0;pointer-events:none;
+  background:var(--teal);color:#f4ebdd;font:italic 500 18px/1.2 'Cormorant Garamond',serif;padding:12px 20px;border-radius:999px;
+  box-shadow:0 10px 30px -10px rgba(8,30,27,.5);transition:opacity .3s ease, transform .3s ease;z-index:10;white-space:nowrap}
+.toast.show{opacity:1;transform:translate(-50%, 0)}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <a class="top-back" href="/#return" data-back>‹ Go back</a>
+  <h1 class="rv"><img src="../assets/details/title.svg" alt="The Details" width="493" height="102"></h1>
+</header>
+
+<main>
+  <section id="location" aria-labelledby="t-location">
+    <h2 class="head rv" id="t-location"><img src="../assets/details/h-location.svg" alt="Location" style="--w:172.8"></h2>
+    <div class="rv">
+      <h3 class="caps">CEREMONY</h3>
+      <p class="it place">St. Francis of Assisi<br>Catholic Church<br>
+        <a class="addr" href="https://www.google.com/maps/search/?api=1&amp;query=St.+Francis+of+Assisi+Catholic+Church%2C+8000+Eldorado+Pkwy%2C+Frisco%2C+TX+75033" target="_blank" rel="noopener">8000 Eldorado Pkwy,<br>Frisco, TX 75033</a></p>
+      <h3 class="caps">Reception</h3>
+      <p class="it place">The Venetian Terrace<br>
+        <a class="addr" href="https://www.google.com/maps/search/?api=1&amp;query=The+Venetian+Terrace%2C+215+Mandalay+Dr%2C+Irving%2C+TX+75039" target="_blank" rel="noopener">215 Mandalay Dr,<br>Irving, TX 75039</a></p>
+    </div>
+  </section>
+
+  <section id="date" aria-labelledby="t-date">
+    <h2 class="head rv" id="t-date"><img src="../assets/details/h-date.svg" alt="Date" style="--w:101.4"></h2>
+    <p class="date rv">26<sup>th</sup> June, 2027</p>
+  </section>
+
+  <section id="attire" aria-labelledby="t-attire">
+    <h2 class="head rv" id="t-attire"><img src="../assets/details/h-attire.svg" alt="Attire" style="--w:123.9"></h2>
+    <p class="para rv">Take this as an opportunity to wear something extraordinary. Think Italian summer romance, artistic expression, and a touch of whimsy. We encourage creative cocktail attire that celebrates your individuality.</p>
+    <a class="btn rv" href="#" data-soon="Attire inspiration"><img src="../assets/details/btn-attire.webp" alt="Explore attire inspiration" style="--w:334.2"></a>
+  </section>
+
+  <section id="itinerary" aria-labelledby="t-itinerary">
+    <h2 class="head rv" id="t-itinerary"><img src="../assets/details/h-itinerary.svg" alt="Itinerary" style="--w:178.2"></h2>
+    <div class="itin" role="list">
+      <figure class="rv" role="listitem"><img src="../assets/details/it-arrival.webp" alt="2:00 PM, guest arrival" style="--w:163.5"></figure>
+      <figure class="rv" role="listitem"><img src="../assets/details/it-ceremony.webp" alt="2:30 PM, our ceremony" style="--w:156.4;--dy:22.7"></figure>
+      <figure class="rv" role="listitem"><img src="../assets/details/it-cocktail.webp" alt="5:30 PM, cocktail hour" style="--w:152.8"></figure>
+      <figure class="rv" role="listitem"><img src="../assets/details/it-dinner.webp" alt="6:30 PM, dinner reception" style="--w:185.1;--dy:9.5"></figure>
+      <figure class="rv" role="listitem"><img src="../assets/details/it-cake.webp" alt="7:45 PM, cake cutting" style="--w:142.7"></figure>
+      <figure class="rv" role="listitem"><img src="../assets/details/it-dancing.webp" alt="8:00 PM, dancing" style="--w:112.3;--dy:15.6"></figure>
+      <figure class="rv last" role="listitem"><img src="../assets/details/it-farewell.webp" alt="11:25 PM, farewell" style="--w:113.1"></figure>
+    </div>
+  </section>
+
+  <section id="travel" aria-labelledby="t-travel">
+    <h2 class="head rv" id="t-travel"><img src="../assets/details/h-travel.svg" alt="Travel" style="--w:144"></h2>
+    <p class="para rv">Our ceremony will take place in Frisco, Texas, followed by an evening of celebration at Venetian Terrace in Irving. For our guests traveling from afar, both DFW International Airport and Dallas Love Field are conveniently located near our reception venue.</p>
+    <p class="para rv">Please allow time for travel between the ceremony and reception.</p>
+    <a class="btn rv" href="https://www.google.com/maps/dir/?api=1&amp;origin=St.+Francis+of+Assisi+Catholic+Church%2C+8000+Eldorado+Pkwy%2C+Frisco%2C+TX+75033&amp;destination=The+Venetian+Terrace%2C+215+Mandalay+Dr%2C+Irving%2C+TX+75039" target="_blank" rel="noopener"><img src="../assets/details/btn-directions.webp" alt="Directions from the ceremony to the reception" style="--w:262"></a>
+  </section>
+
+  <section id="stay" aria-labelledby="t-stay">
+    <h2 class="head rv" id="t-stay"><img src="../assets/details/h-accom.svg" alt="Accommodations" style="--w:299.4"></h2>
+    <img class="hotel rv" src="../assets/details/hotel.webp" alt="A drawing of the Omni Las Colinas Hotel">
+    <p class="para rv">We have reserved a block of rooms at a special rate at the beautiful Omni Las Colinas Hotel, just across the street from our reception venue. We invite you to make a little weekend of it!</p>
+    <p class="stay-addr rv">Omni Las Colinas Hotel<br>
+      <a class="addr" href="https://www.google.com/maps/search/?api=1&amp;query=Omni+Las+Colinas+Hotel%2C+221+E+Las+Colinas+Blvd%2C+Irving%2C+TX+75039" target="_blank" rel="noopener">221 E. Las Colinas Boulevard<br>Irving, Texas 75039</a><br>
+      <a href="tel:+19725560800">(972) 556-0800</a></p>
+    <a class="btn rv" href="#" data-soon="Room booking"><img src="../assets/details/btn-book.webp" alt="Book a room" style="--w:246"></a>
+  </section>
+
+  <section id="faq" aria-labelledby="t-faq">
+    <h2 class="head rv" id="t-faq"><img src="../assets/details/h-faq.svg" alt="Frequently asked questions" style="--w:344.3"></h2>
+    <dl class="faq">
+      <div class="rv"><dt>Where is the reception?</dt><dd>Following our ceremony, join us at Venetian Terrace in Irving for an evening of dinner, drinks, dancing, and celebration. Cocktail hour begins at 5:30&nbsp;p.m.</dd></div>
+      <div class="rv"><dt>What time should I arrive?</dt><dd>Our ceremony begins promptly at 2:30&nbsp;p.m. Please arrive 20–30 minutes beforehand to allow time for seating.</dd></div>
+      <div class="rv"><dt>Can I bring a plus one?</dt><dd>Due to limited capacity, we kindly ask that only guests listed on your invitation attend.</dd></div>
+      <div class="rv"><dt>Do I need to be Catholic to attend the ceremony?</dt><dd>Not at all! We warmly welcome guests of all faiths and backgrounds to celebrate this sacred occasion with us.</dd></div>
+      <div class="rv"><dt>Can I wear white?</dt><dd>We kindly ask that ivory and white be reserved for the bride. Consider this your invitation to embrace color!</dd></div>
+      <div class="rv"><dt>Will there be time between the ceremony and reception?</dt><dd>Yes! There will be a brief interlude to allow guests to travel, refresh, and explore the surrounding area before cocktail hour.</dd></div>
+    </dl>
+  </section>
+
+  <section id="registry" aria-labelledby="t-registry">
+    <h2 class="head rv" id="t-registry"><img src="../assets/details/h-registry.svg" alt="Registry" style="--w:166.8"></h2>
+    <p class="para rv">Your presence is the most priceless gift at our celebration. For those who wish to give a little something as we begin our married life together, we have linked our registry below.</p>
+    <a class="btn rv" href="#" data-soon="Our registry"><img src="../assets/details/btn-gift.webp" alt="Gift here: our registry" style="--w:246"></a>
+  </section>
+
+  <section class="closing" aria-label="We hope you can join us">
+    <img class="photo rv" src="../assets/details/photo.webp" alt="Faith and Rogelio, in a lace frame">
+    <p class="hope rv">We hope you can join us!</p>
+  </section>
+</main>
+
+<footer>
+  <nav class="nav" aria-label="Pages">
+    <a class="prev" href="/#return" data-back>&lt; GO BACK</a>
+    <a class="next" href="#" data-soon="Our Story">NEXT PAGE &gt;</a>
+  </nav>
+  <img class="mono" src="../assets/details/monogram.svg" alt="F &amp; R">
+  <p class="contact">If you have any questions, please contact us<br>at ourwedding@gmail.com</p>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const LAYER = document.documentElement.classList.contains('layer');
+const html = document.documentElement;
+
+// ── things drift up softly as you reach them ──
+const items = [...document.querySelectorAll('.rv')];
+const io = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
+  entries.forEach(en => { if (en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); } });
+}, {rootMargin:'0px 0px -6% 0px', threshold:.12}) : null;
+function reveal(){
+  if (!io || calm){ items.forEach(el => el.classList.add('in')); return; }
+  items.forEach((el, i) => { el.classList.remove('in'); io.observe(el); });
+}
+if (!LAYER) reveal();
+
+// ── links that are still to come ──
+const toast = document.getElementById('toast'); let tt = null;
+document.querySelectorAll('[data-soon]').forEach(a => a.addEventListener('click', e => {
+  e.preventDefault();
+  toast.textContent = `${a.dataset.soon} is coming soon`;
+  toast.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => toast.classList.remove('show'), 2600);
+}));
+
+// ── as a layer over the main page: it says when this is shown and hidden ──
+if (LAYER) addEventListener('message', e => {
+  if (e.origin !== location.origin) return;
+  if (e.data === 'rsvp:show'){ document.body.classList.remove('leaving'); html.classList.remove('wait'); requestAnimationFrame(reveal); }
+  else if (e.data === 'rsvp:hide') document.body.classList.add('leaving');
+  else if (e.data === 'rsvp:reset'){ html.classList.add('wait'); scrollTo(0, 0); items.forEach(el => el.classList.remove('in')); }
+});
+
+// ── go back: straight back to where they were on the main page ──
+document.querySelectorAll('[data-back]').forEach(a => a.addEventListener('click', e => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.button > 0) return;
+  e.preventDefault();
+  if (LAYER){ parent.postMessage('rsvp:back', location.origin); return; }
+  let fromSite = false;
+  try { fromSite = document.referrer && new URL(document.referrer).origin === location.origin; } catch(_){}
+  const go = () => (fromSite && history.length > 1) ? history.back() : location.assign(a.href);
+  if (calm){ go(); return; }
+  document.body.classList.add('leaving');
+  setTimeout(go, 360);
+}));
+addEventListener('pageshow', e => { if (e.persisted) document.body.classList.remove('leaving'); });
+}
+</script>
+</body>
+</html>

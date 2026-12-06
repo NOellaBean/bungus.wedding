@@ -244,8 +244,8 @@ a.tb{cursor:pointer}
 
 /* RSVP: the card melts into the RSVP page's teal, which blooms out from under it; its lace turns to glints */
 .zoom{position:fixed;inset:0;z-index:1000;overflow:hidden;touch-action:none}
-.zoom.done{background:#25635d}
-.zoom > .zb{position:absolute;inset:0;background:#25635d;opacity:0}               /* the colour */
+.zoom.done{background:var(--to, #25635d)}
+.zoom > .zb{position:absolute;inset:0;background:var(--to, #25635d);opacity:0}      /* the colour of the page it opens */
 .zoom > .zb.soft{
   -webkit-mask-image:radial-gradient(var(--rx) var(--ry) at var(--bx) var(--by), #000 55%, transparent 100%);
           mask-image:radial-gradient(var(--rx) var(--ry) at var(--bx) var(--by), #000 55%, transparent 100%)}
@@ -257,11 +257,11 @@ a.tb{cursor:pointer}
 .zoom .zl img{display:block;width:100%;height:100%;user-select:none;-webkit-user-drag:none}
 .zoom .zt, .zoom .zg{position:absolute;inset:0;opacity:0;
   -webkit-mask:var(--card) center/100% 100% no-repeat;mask:var(--card) center/100% 100% no-repeat}
-.zoom .zt{background:#25635d}                                                     /* turns the card the same teal */
+.zoom .zt{background:var(--to, #25635d)}                                          /* turns the card that same colour */
 .zoom .zg{background:linear-gradient(112deg,transparent 38%,rgba(255,247,225,.5) 47%,rgba(255,252,240,.85) 50%,rgba(255,247,225,.5) 53%,transparent 62%) no-repeat;background-size:260% 100%}
 .zoom > canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 /* the RSVP page, opened as a layer over this page (so going back never reloads anything) */
-.rsvp-layer{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:1001;background:#25635d;visibility:hidden;pointer-events:none}
+.rsvp-layer{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:1001;background:var(--to, #25635d);visibility:hidden;pointer-events:none}
 .rsvp-layer.show{visibility:visible;pointer-events:auto}
 html.zoom-return{background:#25635d}              /* back from the RSVP page: teal from the very first frame */
 html.zoom-return body{transition:none}
@@ -965,9 +965,9 @@ flat.addEventListener('keydown', e => {
 const PAGE_NAMES = {details:'The Finer Details page', story:'Our Story page'};
 const toastEl = $('toast'); let toastTimer = null;
 function openLink(name, p){
-  if (name === 'rsvp'){
+  if (TARGETS[name]){
     try { sessionStorage.setItem('landingY', String(Math.round(scrollY))); } catch(e){}
-    zoomToRsvp(p);
+    zoomTo(p, name);
     return;
   }
   toastEl.textContent = `${PAGE_NAMES[name] || 'That page'} is coming soon`;
@@ -983,6 +983,11 @@ function openLink(name, p){
 // before the RSVP page appears. Coming back, it plays in reverse.
 const RSVP_TEAL = '#25635d';
 const OVAL = {cx:.5, cy:.4995, a:.4158, b:.3582};       // the card's plain oval, as parts of its picture
+// the cards that open a page this way, and the colour each melts into (its page's background)
+const TARGETS = {
+  rsvp:    {color:'#25635d', oval:OVAL, page:'rsvp/', title:'Kindly Reply'},
+  details: {color:'#f2e9da', oval:{cx:.5, cy:.5, a:.44, b:.42}, page:'details/', title:'The Details'}
+};
 const ZOOM_MS = 950;
 const SOFT = !!(window.CSS && CSS.registerProperty);
 if (SOFT) [['--rx', '<length>', '0px'], ['--ry', '<length>', '0px'], ['--cf', '<percentage>', '130%'], ['--cw', '<percentage>', '18%']]
@@ -996,7 +1001,8 @@ function localMatrix(el){
 }
 const pxs = v => v.toFixed(1) + 'px';
 // where the card is on screen right now (lifted, tilted, or still sliding in), and every move of the melt
-function meldPlan(p){
+function meldPlan(p, t = TARGETS.rsvp){
+  const OVAL = t.oval;
   const w = p.el.offsetWidth, h = p.el.offsetHeight, fr = flat.getBoundingClientRect();
   const m = new DOMMatrix().translate(fr.left + p.el.offsetLeft, fr.top + p.el.offsetTop)
     .multiply(localMatrix(p.el)).multiply(localMatrix(p.img));
@@ -1017,9 +1023,10 @@ function meldPlan(p){
 }
 // the same moves played backwards, for coming back
 const mirror = fr => fr.map(f => { const g = Object.assign({}, f); delete g.easing; g.offset = 1 - f.offset; return g; }).reverse();
-function buildZoom(p, f){
+function buildZoom(p, f, name = 'rsvp'){
   const el = document.createElement('div'), src = p.img.currentSrc || p.img.src;
   el.className = 'zoom'; el.setAttribute('aria-hidden', 'true');
+  el.style.setProperty('--to', TARGETS[name].color);
   el.innerHTML = `<div class="zb${SOFT ? ' soft' : ''}"></div><div class="zc"><div class="zl${SOFT ? ' soft' : ''}"><img alt="" draggable="false"><div class="zt"></div><div class="zg"></div></div></div><canvas></canvas>`;
   const zc = el.querySelector('.zc'), zb = el.querySelector('.zb');
   el.querySelector('img').src = src;
@@ -1034,7 +1041,7 @@ function buildZoom(p, f){
   el.addEventListener('touchmove', hold, {passive:false});
   document.body.appendChild(el);
   p.img.style.visibility = 'hidden';
-  return zoom = {el, p, cv, d};
+  return zoom = {el, p, cv, d, name};
 }
 function playZoom(z, f, back){
   const anims = f.moves.map(mv => z.el.querySelector(mv.sel).animate(back ? mirror(mv.frames) : mv.frames, {duration:ZOOM_MS, easing:mv.ease, fill:'both'}));
@@ -1043,13 +1050,15 @@ function playZoom(z, f, back){
 }
 
 // ── glints: the lace turning to light as it melts ──
-const GLINT_HUES = ['#fff7e4', '#f8e7b4', '#ecca82'];
+const GLINT_HUES = ['#fff7e4', '#f8e7b4', '#ecca82'];          // light gold that glows on a dark colour
+const GLINT_DEEP = ['#c79a4a', '#b58a3e', '#d6ae62'];            // deeper gold that shows on cream
 const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
-let GLINT_ART = null;
-function glintArt(){
-  if (GLINT_ART) return GLINT_ART;
+const GLINT_ART = {};
+function glintArt(deep){
+  const key = deep ? 'deep' : 'light';
+  if (GLINT_ART[key]) return GLINT_ART[key];
   const sprite = (draw) => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.translate(64, 64); draw(g, 64); return c; };
-  GLINT_ART = GLINT_HUES.map(col => ({
+  GLINT_ART[key] = (deep ? GLINT_DEEP : GLINT_HUES).map(col => ({
     star: sprite((g, R) => {          // a four-point twinkle: long fine rays, shorter diagonals, a soft glow and a bright core
       const ray = (len, wid, a, rot) => { g.save(); g.rotate(rot);
         const gr = g.createLinearGradient(0, -len, 0, len);
@@ -1070,12 +1079,13 @@ function glintArt(){
       g.fillStyle = gr; g.fillRect(-R, -R, R * 2, R * 2);
     })
   }));
-  return GLINT_ART;
+  return GLINT_ART[key];
 }
 const rnd = (a, b) => a + Math.random() * (b - a);
 function glintsFor(z, f, back){
   if (reduceMotion) return;
-  const art = glintArt(), g = z.cv.getContext('2d'), list = [], t0 = performance.now();
+  const deep = parseInt(TARGETS[z.name || 'rsvp'].color.slice(1, 3), 16) > 160;     // a light page: deeper gold, drawn plainly
+  const art = glintArt(deep), g = z.cv.getContext('2d'), list = [], t0 = performance.now();
   g.setTransform(z.d, 0, 0, z.d, 0, 0);
   let last = t0;
   const tick = now => {
@@ -1093,7 +1103,7 @@ function glintsFor(z, f, back){
     }
     last = now;
     g.clearRect(0, 0, innerWidth, innerHeight);
-    g.globalCompositeOperation = 'lighter';
+    g.globalCompositeOperation = deep ? 'source-over' : 'lighter';
     for (let i = list.length - 1; i >= 0; i--){
       const q = list[i], v = (now - q.t0) / q.life;
       if (v >= 1){ list.splice(i, 1); continue; }
@@ -1112,79 +1122,89 @@ function glintsFor(z, f, back){
 // going to the RSVP page itself (when the layer isn't loaded yet): mark the way back so the RSVP page's
 // "Go back" (or the browser's back button) returns here past the envelope. (Not "#landing": that's the
 // landing section's own name, and Safari would jump to the top of it on the way back.)
-function leaveForRsvp(){
+// going to the page itself (when its layer isn't loaded yet): mark the way back so its "Go back" (or the
+// browser's back button) returns here past the envelope. (Not "#landing": that's the landing section's
+// own name, and Safari would jump to the top of it on the way back.)
+function leaveFor(name){
   history.replaceState(null, '', '#return');
-  try { sessionStorage.setItem('rsvpZoom', '1'); } catch(e){}
+  if (name === 'rsvp') try { sessionStorage.setItem('rsvpZoom', '1'); } catch(e){}
 }
-function zoomToRsvp(p){
-  if (zoom || rsvpOpen) return;
+function zoomTo(p, name){
+  if (zoom || openLayerName) return;
+  const t = TARGETS[name];
   if (reduceMotion || !p || !p.img.complete || !p.img.naturalWidth){
-    if (rsvpLayerReady()) openRsvpLayer(); else { leaveForRsvp(); location.href = 'rsvp/'; }
+    if (layerReady(name)) openLayer(name); else { leaveFor(name); location.href = t.page; }
     return;
   }
-  const f = meldPlan(p), shadow = getComputedStyle(p.img).filter;
-  const z = buildZoom(p, f);
+  const f = meldPlan(p, t), shadow = getComputedStyle(p.img).filter;
+  const z = buildZoom(p, f, name);
   setLift(null);
   if (shadow && shadow !== 'none')        // the shadow it had while lifted softens away
     z.el.querySelector('img').animate([{filter:shadow}, {filter:'drop-shadow(0 0 0 rgba(32,63,59,0))'}], {duration:500, easing:'ease-out', fill:'forwards'});
-  const layer = rsvpLayerReady() ? rsvpLayer : null;
+  const ready = layerReady(name);
   playZoom(z, f, false).then(() => {
     z.el.classList.add('done');
-    if (layer) openRsvpLayer();
+    if (ready) openLayer(name);
   });
-  // no layer ready yet (it's still loading): go to the RSVP page itself once the colour has all but filled the screen
-  if (!layer){ leaveForRsvp(); setTimeout(() => { location.href = 'rsvp/'; }, ZOOM_MS * .8); }
+  // no layer ready yet (it's still loading): go to the page itself once the colour has all but filled the screen
+  if (!ready){ leaveFor(name); setTimeout(() => { location.href = t.page; }, ZOOM_MS * .8); }
 }
 
-// ── the RSVP page as a layer ──
-// It's loaded quietly in the background once the page has settled, then shown over the teal when the
-// card melts. "Go back" (or the phone's back gesture) hides it again and the teal melts back into the
-// card right where it was: this page never unloads, so there's nothing to reload or scroll back to.
-let rsvpLayer = null, rsvpLoaded = false, rsvpOpen = false, rsvpY = 0;
-function loadRsvpLayer(){
-  if (rsvpLayer) return;
-  rsvpLayer = document.createElement('iframe');
-  rsvpLayer.className = 'rsvp-layer'; rsvpLayer.title = 'Kindly Reply'; rsvpLayer.setAttribute('aria-hidden', 'true'); rsvpLayer.tabIndex = -1;
-  rsvpLayer.addEventListener('load', () => { rsvpLoaded = true; });
-  rsvpLayer.src = 'rsvp/?layer';
-  document.body.appendChild(rsvpLayer);
+// ── the RSVP and Details pages as layers ──
+// Each is loaded quietly in the background once this page has settled, then shown over the colour when
+// its card melts. "Go back" (or the phone's back gesture) hides it again and the colour melts back into
+// the card right where it was: this page never unloads, so there's nothing to reload or scroll back to.
+const layers = {};
+let openLayerName = null, layerY = 0;
+function loadLayer(name){
+  if (layers[name]) return;
+  const t = TARGETS[name], fr = document.createElement('iframe');
+  fr.className = 'rsvp-layer'; fr.title = t.title; fr.setAttribute('aria-hidden', 'true'); fr.tabIndex = -1;
+  fr.style.setProperty('--to', t.color);
+  layers[name] = {fr, loaded:false};
+  fr.addEventListener('load', () => { layers[name].loaded = true; });
+  fr.src = t.page + '?layer';
+  document.body.appendChild(fr);
 }
-const rsvpLayerReady = () => rsvpLoaded && !!(rsvpLayer && rsvpLayer.contentWindow);
-const tellRsvp = msg => { try { rsvpLayer.contentWindow.postMessage(msg, location.origin); } catch(e){} };
-function openRsvpLayer(){
-  rsvpOpen = true; rsvpY = scrollY;
-  history.pushState({rsvp:1}, '', '#rsvp');
-  rsvpLayer.classList.add('show'); rsvpLayer.removeAttribute('aria-hidden'); rsvpLayer.tabIndex = 0;
-  tellRsvp('rsvp:show');
-  try { rsvpLayer.focus(); } catch(e){}
+const layerReady = name => !!(layers[name] && layers[name].loaded && layers[name].fr.contentWindow);
+const tellLayer = (name, msg) => { try { layers[name].fr.contentWindow.postMessage(msg, location.origin); } catch(e){} };
+function openLayer(name){
+  const fr = layers[name].fr;
+  openLayerName = name; layerY = scrollY;
+  history.pushState({layer:name}, '', '#' + name);
+  fr.classList.add('show'); fr.removeAttribute('aria-hidden'); fr.tabIndex = 0;
+  tellLayer(name, 'rsvp:show');
+  try { fr.focus(); } catch(e){}
 }
-function closeRsvpLayer(){
-  if (!rsvpOpen) return;
-  rsvpOpen = false;
-  tellRsvp('rsvp:hide');                                        // its words fade off the teal first
+function closeLayer(){
+  const name = openLayerName;
+  if (!name) return;
+  openLayerName = null;
+  tellLayer(name, 'rsvp:hide');                                 // its words fade off the colour first
   setTimeout(() => {
-    rsvpLayer.classList.remove('show'); rsvpLayer.setAttribute('aria-hidden', 'true'); rsvpLayer.tabIndex = -1;
-    tellRsvp('rsvp:reset');
+    const fr = layers[name].fr;
+    fr.classList.remove('show'); fr.setAttribute('aria-hidden', 'true'); fr.tabIndex = -1;
+    tellLayer(name, 'rsvp:reset');
     // (the phone's keyboard can nudge the page underneath while someone types: put it back first)
-    if (Math.abs(scrollY - rsvpY) > 1){ scrollTo(0, rsvpY); if (lenis) lenis.scrollTo(rsvpY, {immediate:true, force:true}); }
-    if (zoom) zoomBack();                                       // then the teal melts back into the card
+    if (Math.abs(scrollY - layerY) > 1){ scrollTo(0, layerY); if (lenis) lenis.scrollTo(layerY, {immediate:true, force:true}); }
+    if (zoom) zoomBack();                                       // then the colour melts back into the card
   }, reduceMotion ? 0 : 360);
 }
 addEventListener('message', e => {
   if (e.origin !== location.origin || e.data !== 'rsvp:back') return;
-  if (history.state && history.state.rsvp) history.back();      // takes the #rsvp step off the history too
-  else closeRsvpLayer();
+  if (history.state && history.state.layer) history.back();     // takes the #rsvp / #details step off the history too
+  else closeLayer();
 });
-addEventListener('popstate', () => { if (rsvpOpen && !(history.state && history.state.rsvp)) closeRsvpLayer(); });
-// reloaded while the RSVP layer was open: just show the RSVP page
-if (location.hash === '#rsvp') location.replace('rsvp/');
+addEventListener('popstate', () => { if (openLayerName && !(history.state && history.state.layer)) closeLayer(); });
+// reloaded while a layer was open: just show that page
+if (/^#(rsvp|details)$/.test(location.hash)) location.replace(TARGETS[location.hash.slice(1)].page);
 function zoomBack(){
   if (!zoom) return;
-  const p = zoom.p;
+  const p = zoom.p, name = zoom.name || 'rsvp';
   try { sessionStorage.removeItem('rsvpZoom'); } catch(e){}
   zoom.el.getAnimations({subtree:true}).forEach(a => a.cancel());
   zoom.el.remove(); zoom = null;
-  const f = meldPlan(p), z = buildZoom(p, f);
+  const f = meldPlan(p, TARGETS[name]), z = buildZoom(p, f, name);
   const done = () => { z.el.remove(); p.img.style.visibility = ''; if (zoom === z) zoom = null; };
   if (!f.onScreen || reduceMotion){
     z.el.classList.add('done'); z.el.querySelector('.zc').style.display = 'none';
@@ -1195,8 +1215,8 @@ function zoomBack(){
 }
 // back from the RSVP page with the browser keeping this page as it was: shrink back into the card
 addEventListener('pageshow', e => { if (e.persisted && zoom) zoomBack(); });
-// the RSVP layer loads quietly once everything here has settled
-ready.then(() => setTimeout(loadRsvpLayer, 2500));
+// the layers load quietly once everything here has settled
+ready.then(() => { setTimeout(() => loadLayer('rsvp'), 2500); setTimeout(() => loadLayer('details'), 4000); });
 
 // ── COUNTDOWN ──────────────────────────────────────────────────────────
 const WEDDING = new Date('2027-06-26T00:00:00-05:00');   // June 26, 2027, Dallas time
