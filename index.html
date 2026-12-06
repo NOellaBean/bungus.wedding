@@ -241,7 +241,29 @@ a.tb{cursor:pointer}
   transition:opacity .3s ease, transform .3s ease;
 }
 .toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* RSVP: the card melts into the RSVP page's teal, which blooms out from under it; its lace turns to glints */
+.zoom{position:fixed;inset:0;z-index:1000;overflow:hidden;touch-action:none}
+.zoom.done{background:#25635d}
+.zoom > .zb{position:absolute;inset:0;background:#25635d;opacity:0}               /* the colour */
+.zoom > .zb.soft{
+  -webkit-mask-image:radial-gradient(var(--rx) var(--ry) at var(--bx) var(--by), #000 55%, transparent 100%);
+          mask-image:radial-gradient(var(--rx) var(--ry) at var(--bx) var(--by), #000 55%, transparent 100%)}
+.zoom > .zc{position:absolute;left:0;top:0;transform-origin:0 0}                 /* the card, where it is on screen */
+.zoom .zl{position:absolute;inset:0;transform-origin:50% 50%}                     /* ...lifting, and melting */
+.zoom .zl.soft{
+  -webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%, #000 calc(var(--cf) - var(--cw)), transparent var(--cf));
+          mask-image:radial-gradient(ellipse 50% 50% at 50% 50%, #000 calc(var(--cf) - var(--cw)), transparent var(--cf))}
+.zoom .zl img{display:block;width:100%;height:100%;user-select:none;-webkit-user-drag:none}
+.zoom .zt, .zoom .zg{position:absolute;inset:0;opacity:0;
+  -webkit-mask:var(--card) center/100% 100% no-repeat;mask:var(--card) center/100% 100% no-repeat}
+.zoom .zt{background:#25635d}                                                     /* turns the card the same teal */
+.zoom .zg{background:linear-gradient(112deg,transparent 38%,rgba(255,247,225,.5) 47%,rgba(255,252,240,.85) 50%,rgba(255,247,225,.5) 53%,transparent 62%) no-repeat;background-size:260% 100%}
+.zoom > canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+html.zoom-return{background:#25635d}              /* back from the RSVP page: teal from the very first frame */
+html.zoom-return body{transition:none}
 </style>
+<script>try { if (location.hash === '#landing' && sessionStorage.getItem('rsvpZoom') === '1' && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('zoom-return'); } catch(e){}</script>
 </head>
 <body>
 
@@ -928,27 +950,198 @@ flat.addEventListener('click', e => {
     p.el.querySelectorAll(':scope > img').forEach(im => im.animate([{transform:'none'}, {transform:`translateY(${-7 * S - 2}px) rotate(${p.r > 0 ? .6 : -.6}deg) scale(1.015)`, offset:.4}, {transform:'none'}],
       {duration:460, easing:'cubic-bezier(.3,.9,.4,1)'}));
   }
-  if (p.link) openLink(p.link);
+  if (p.link) openLink(p.link, p);
 });
 flat.addEventListener('keydown', e => {
-  if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.link){ e.preventDefault(); openLink(e.target.dataset.link); }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.link){
+    e.preventDefault(); openLink(e.target.dataset.link, pieces.find(q => q.el === e.target));
+  }
 });
 
 // ── the RSVP / Finer Details / Our Story pages aren't built yet ──
 const PAGE_NAMES = {details:'The Finer Details page', story:'Our Story page'};
 const toastEl = $('toast'); let toastTimer = null;
-function openLink(name){
+function openLink(name, p){
   if (name === 'rsvp'){
     // so "Go back" (or the browser's back button) returns here, past the envelope
     history.replaceState(null, '', '#landing');
     try { sessionStorage.setItem('landingY', String(Math.round(scrollY))); } catch(e){}
-    location.href = 'rsvp/';
+    zoomToRsvp(p);
     return;
   }
   toastEl.textContent = `${PAGE_NAMES[name] || 'That page'} is coming soon`;
   toastEl.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
 }
+
+// ── RSVP MELD ──────────────────────────────────────────────────────────
+// Tap the card: it lifts a touch and catches the light, then melts into the RSVP page's teal. It fades
+// from its lace inward, the edge softening as it nears the middle and the card turning that same teal
+// as it goes, while the teal blooms softly out from under it (see-through at first, then solid). As the
+// lace melts it turns to light: tiny glints that flare and wink out right where it dissolves, all gone
+// before the RSVP page appears. Coming back, it plays in reverse.
+const RSVP_TEAL = '#25635d';
+const OVAL = {cx:.5, cy:.4995, a:.4158, b:.3582};       // the card's plain oval, as parts of its picture
+const ZOOM_MS = 950;
+const SOFT = !!(window.CSS && CSS.registerProperty);
+if (SOFT) [['--rx', '<length>', '0px'], ['--ry', '<length>', '0px'], ['--cf', '<percentage>', '130%'], ['--cw', '<percentage>', '18%']]
+  .forEach(([name, syntax, initialValue]) => { try { CSS.registerProperty({name, syntax, inherits:false, initialValue}); } catch(e){} });
+let zoom = null;                                      // {el, p} while it's showing
+function localMatrix(el){
+  const cs = getComputedStyle(el), t = cs.transform;
+  if (!t || t === 'none') return new DOMMatrix();
+  const [ox, oy] = cs.transformOrigin.split(' ').map(parseFloat);
+  return new DOMMatrix().translate(ox, oy).multiply(new DOMMatrix(t)).translate(-ox, -oy);
+}
+const pxs = v => v.toFixed(1) + 'px';
+// where the card is on screen right now (lifted, tilted, or still sliding in), and every move of the melt
+function meldPlan(p){
+  const w = p.el.offsetWidth, h = p.el.offsetHeight, fr = flat.getBoundingClientRect();
+  const m = new DOMMatrix().translate(fr.left + p.el.offsetLeft, fr.top + p.el.offsetTop)
+    .multiply(localMatrix(p.el)).multiply(localMatrix(p.img));
+  const c = m.transformPoint(new DOMPoint(OVAL.cx * w, OVAL.cy * h)), s0 = Math.hypot(m.a, m.b);
+  const VW = root.clientWidth, VH = innerHeight;
+  const far = Math.max(Math.hypot(c.x, c.y), Math.hypot(VW - c.x, c.y), Math.hypot(c.x, VH - c.y), Math.hypot(VW - c.x, VH - c.y));
+  const rx0 = OVAL.a * w * s0 * 1.08, ry0 = OVAL.b * h * s0 * 1.08, R = far / .55 * 1.02;
+  const moves = [
+    {sel:'.zl', ease:'cubic-bezier(.25,.7,.35,1)', frames:[{transform:'translateY(0) scale(1)', offset:0}, {transform:'translateY(-5px) scale(1.045)', offset:.42}, {transform:'translateY(-5px) scale(1.045)', offset:1}]},
+    {sel:'.zg', ease:'cubic-bezier(.45,.1,.4,1)', frames:[{opacity:0, backgroundPosition:'110% 0', offset:0}, {opacity:1, offset:.08}, {opacity:1, offset:.38}, {opacity:0, backgroundPosition:'-10% 0', offset:.5}, {opacity:0, backgroundPosition:'-10% 0', offset:1}]},
+    {sel:'.zt', ease:'linear', frames:[{opacity:0, offset:0}, {opacity:0, offset:.12, easing:'cubic-bezier(.4,0,.4,1)'}, {opacity:1, offset:.66}, {opacity:1, offset:1}]},
+    SOFT ? {sel:'.zl', ease:'linear', frames:[{'--cf':'130%', '--cw':'18%', offset:0}, {'--cf':'130%', '--cw':'18%', offset:.1, easing:'cubic-bezier(.42,0,.38,1)'}, {'--cf':'-2%', '--cw':'76%', offset:.82}, {'--cf':'-2%', '--cw':'76%', offset:1}]}
+         : {sel:'.zl', ease:'linear', frames:[{opacity:1, offset:0}, {opacity:1, offset:.35}, {opacity:0, offset:.8}, {opacity:0, offset:1}]},
+    SOFT ? {sel:'.zb', ease:'cubic-bezier(.5,.05,.25,1)', frames:[{'--rx':pxs(rx0), '--ry':pxs(ry0), offset:0}, {'--rx':pxs(rx0), '--ry':pxs(ry0), offset:.1}, {'--rx':pxs(R), '--ry':pxs(R), offset:1}]} : null,
+    {sel:'.zb', ease:'linear', frames:[{opacity:0, offset:0}, {opacity:0, offset:.1}, {opacity:.78, offset:.42}, {opacity:1, offset:.8}, {opacity:1, offset:1}]}
+  ].filter(Boolean);
+  return {m, w, h, c, a:w * s0 / 2, b:h * s0 / 2, moves, onScreen: c.y > -.1 * VH && c.y < 1.1 * VH};
+}
+// the same moves played backwards, for coming back
+const mirror = fr => fr.map(f => { const g = Object.assign({}, f); delete g.easing; g.offset = 1 - f.offset; return g; }).reverse();
+function buildZoom(p, f){
+  const el = document.createElement('div'), src = p.img.currentSrc || p.img.src;
+  el.className = 'zoom'; el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = `<div class="zb${SOFT ? ' soft' : ''}"></div><div class="zc"><div class="zl${SOFT ? ' soft' : ''}"><img alt="" draggable="false"><div class="zt"></div><div class="zg"></div></div></div><canvas></canvas>`;
+  const zc = el.querySelector('.zc'), zb = el.querySelector('.zb');
+  el.querySelector('img').src = src;
+  el.style.setProperty('--card', `url("${src}")`);
+  zc.style.width = f.w + 'px'; zc.style.height = f.h + 'px';
+  zc.style.transform = `matrix(${[f.m.a, f.m.b, f.m.c, f.m.d, f.m.e, f.m.f].map(v => +v.toFixed(5)).join(',')})`;
+  zb.style.setProperty('--bx', pxs(f.c.x)); zb.style.setProperty('--by', pxs(f.c.y));
+  const cv = el.querySelector('canvas'), d = Math.min(devicePixelRatio || 1, 2.5);
+  cv.width = Math.round(innerWidth * d); cv.height = Math.round(innerHeight * d);
+  const hold = e => { e.preventDefault(); e.stopPropagation(); };       // nothing scrolls underneath
+  el.addEventListener('wheel', hold, {passive:false});
+  el.addEventListener('touchmove', hold, {passive:false});
+  document.body.appendChild(el);
+  p.img.style.visibility = 'hidden';
+  return zoom = {el, p, cv, d};
+}
+function playZoom(z, f, back){
+  const anims = f.moves.map(mv => z.el.querySelector(mv.sel).animate(back ? mirror(mv.frames) : mv.frames, {duration:ZOOM_MS, easing:mv.ease, fill:'both'}));
+  glintsFor(z, f, back);
+  return Promise.all(anims.map(a => a.finished));
+}
+
+// ── glints: the lace turning to light as it melts ──
+const GLINT_HUES = ['#fff7e4', '#f8e7b4', '#ecca82'];
+const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+let GLINT_ART = null;
+function glintArt(){
+  if (GLINT_ART) return GLINT_ART;
+  const sprite = (draw) => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.translate(64, 64); draw(g, 64); return c; };
+  GLINT_ART = GLINT_HUES.map(col => ({
+    star: sprite((g, R) => {          // a four-point twinkle: long fine rays, shorter diagonals, a soft glow and a bright core
+      const ray = (len, wid, a, rot) => { g.save(); g.rotate(rot);
+        const gr = g.createLinearGradient(0, -len, 0, len);
+        gr.addColorStop(0, hexA(col, 0)); gr.addColorStop(.38, hexA(col, a * .55)); gr.addColorStop(.5, 'rgba(255,252,242,' + a + ')'); gr.addColorStop(.62, hexA(col, a * .55)); gr.addColorStop(1, hexA(col, 0));
+        g.fillStyle = gr; g.beginPath(); g.moveTo(0, -len); g.quadraticCurveTo(wid * .25, -wid * .25, wid, 0); g.quadraticCurveTo(wid * .25, wid * .25, 0, len);
+        g.quadraticCurveTo(-wid * .25, wid * .25, -wid, 0); g.quadraticCurveTo(-wid * .25, -wid * .25, 0, -len); g.fill(); g.restore(); };
+      const glow = g.createRadialGradient(0, 0, 0, 0, 0, R * .42);
+      glow.addColorStop(0, hexA(col, .55)); glow.addColorStop(.4, hexA(col, .16)); glow.addColorStop(1, hexA(col, 0));
+      g.fillStyle = glow; g.fillRect(-R, -R, R * 2, R * 2);
+      ray(R * .98, R * .075, 1, 0); ray(R * .98, R * .075, 1, Math.PI / 2); ray(R * .42, R * .05, .7, Math.PI / 4); ray(R * .42, R * .05, .7, -Math.PI / 4);
+      const core = g.createRadialGradient(0, 0, 0, 0, 0, R * .14);
+      core.addColorStop(0, 'rgba(255,255,250,1)'); core.addColorStop(.45, 'rgba(255,250,232,.9)'); core.addColorStop(1, hexA(col, 0));
+      g.fillStyle = core; g.beginPath(); g.arc(0, 0, R * .14, 0, 7); g.fill();
+    }),
+    mote: sprite((g, R) => {          // a soft speck of light
+      const gr = g.createRadialGradient(0, 0, 0, 0, 0, R);
+      gr.addColorStop(0, 'rgba(255,253,245,1)'); gr.addColorStop(.16, hexA(col, .95)); gr.addColorStop(.42, hexA(col, .28)); gr.addColorStop(1, hexA(col, 0));
+      g.fillStyle = gr; g.fillRect(-R, -R, R * 2, R * 2);
+    })
+  }));
+  return GLINT_ART;
+}
+const rnd = (a, b) => a + Math.random() * (b - a);
+function glintsFor(z, f, back){
+  if (reduceMotion) return;
+  const art = glintArt(), g = z.cv.getContext('2d'), list = [], t0 = performance.now();
+  g.setTransform(z.d, 0, 0, z.d, 0, 0);
+  let last = t0;
+  const tick = now => {
+    if (zoom !== z) return;
+    const k = (now - t0) / ZOOM_MS, u = back ? 1 - k : k;
+    if (k <= 1){
+      // they pop on where the melt is: first all around the lace, later a few in the middle
+      const lace = u > .08 && u < .34, mid = u > .4 && u < .7;
+      const n = (now - last) / 16 * (lace ? 1.15 : mid ? .45 : 0);
+      for (let i = 0; i < Math.floor(n + Math.random()); i++){
+        const th = rnd(0, 6.283), rr = lace ? rnd(.8, 1) : rnd(.08, .6), star = Math.random() < .68;
+        list.push({x:f.c.x + Math.cos(th) * f.a * rr, y:f.c.y + Math.sin(th) * f.b * rr, t0:now, life:star ? rnd(420, 720) : rnd(300, 520),
+          L:star ? rnd(5, 10) : rnd(1.8, 3.4), star, h:(Math.random() * 3) | 0, rise:rnd(8, 26), rot:rnd(-.35, .35)});
+      }
+    }
+    last = now;
+    g.clearRect(0, 0, innerWidth, innerHeight);
+    g.globalCompositeOperation = 'lighter';
+    for (let i = list.length - 1; i >= 0; i--){
+      const q = list[i], v = (now - q.t0) / q.life;
+      if (v >= 1){ list.splice(i, 1); continue; }
+      const pop = v < .3 ? 1 - Math.pow(1 - v / .3, 3) : Math.pow(1 - (v - .3) / .7, 1.6);   // flares quickly, winks out
+      const L = q.L * (.35 + .65 * pop);
+      g.globalAlpha = Math.min(1, pop * 1.15);
+      g.save(); g.translate(q.x, q.y - q.rise * (now - q.t0) / 1000); g.rotate(q.rot);
+      g.drawImage(q.star ? art[q.h].star : art[q.h].mote, -L, -L, L * 2, L * 2); g.restore();
+    }
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    if (k <= 1 || list.length) requestAnimationFrame(tick); else g.clearRect(0, 0, innerWidth, innerHeight);
+  };
+  requestAnimationFrame(tick);
+}
+
+function zoomToRsvp(p){
+  if (zoom) return;
+  try { sessionStorage.setItem('rsvpZoom', '1'); } catch(e){}
+  if (reduceMotion || !p || !p.img.complete || !p.img.naturalWidth){ location.href = 'rsvp/'; return; }
+  const f = meldPlan(p), shadow = getComputedStyle(p.img).filter;
+  const z = buildZoom(p, f);
+  setLift(null);
+  if (shadow && shadow !== 'none')        // the shadow it had while lifted softens away
+    z.el.querySelector('img').animate([{filter:shadow}, {filter:'drop-shadow(0 0 0 rgba(32,63,59,0))'}], {duration:500, easing:'ease-out', fill:'forwards'});
+  playZoom(z, f, false).then(() => z.el.classList.add('done'));
+  // the RSVP page starts loading once the colour has all but filled the screen, so there's no pause
+  setTimeout(() => { location.href = 'rsvp/'; }, ZOOM_MS * .8);
+}
+function zoomBack(){
+  if (!zoom) return;
+  const p = zoom.p;
+  try { sessionStorage.removeItem('rsvpZoom'); } catch(e){}
+  zoom.el.getAnimations({subtree:true}).forEach(a => a.cancel());
+  zoom.el.remove(); zoom = null;
+  const f = meldPlan(p), z = buildZoom(p, f);
+  const done = () => { z.el.remove(); p.img.style.visibility = ''; if (zoom === z) zoom = null; };
+  if (!f.onScreen || reduceMotion){
+    z.el.classList.add('done'); z.el.querySelector('.zc').style.display = 'none';
+    z.el.animate([{opacity:1}, {opacity:0}], {duration:450, easing:'ease', fill:'forwards'}).finished.then(done);
+    return;
+  }
+  playZoom(z, f, true).then(done);
+}
+// back from the RSVP page with the browser keeping this page as it was: shrink back into the card
+addEventListener('pageshow', e => { if (e.persisted && zoom) zoomBack(); });
+// the RSVP page loads faster once it's been fetched ahead of time
+ready.then(() => setTimeout(() => ['rsvp/', 'assets/rsvp/title.svg', 'assets/rsvp/icon.svg', 'assets/rsvp/goback.svg', 'assets/rsvp/goback2.svg',
+  'assets/fonts/cormorant-garamond.woff2', 'assets/fonts/cormorant-garamond-italic.woff2']
+  .forEach(href => { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = href; document.head.appendChild(l); }), 2500));
 
 // ── COUNTDOWN ──────────────────────────────────────────────────────────
 const WEDDING = new Date('2027-06-26T00:00:00-05:00');   // June 26, 2027, Dallas time
@@ -971,8 +1164,22 @@ tickCountdown(); stopCountdown();       // right numbers from the start
 render();
 
 if (location.hash === '#landing'){
+  // came back from the RSVP page (fresh load): start on its teal, then shrink back into the card
+  let cover = null;
+  if (root.classList.contains('zoom-return')){
+    cover = document.createElement('div'); cover.className = 'zoom'; cover.style.background = RSVP_TEAL;
+    document.body.appendChild(cover);
+    setTimeout(() => { if (cover) uncover(); }, 6000);      // never left on teal, whatever happens
+  }
+  const uncover = () => {
+    root.classList.remove('zoom-return');
+    if (!cover) return;
+    try { sessionStorage.removeItem('rsvpZoom'); } catch(e){}
+    const c = cover; cover = null;
+    c.animate([{opacity:1}, {opacity:0}], {duration:450, easing:'ease', fill:'forwards'}).finished.then(() => c.remove());
+  };
   ready.then(() => {
-    if (t > 0 || dir) return;
+    if (t > 0 || dir){ uncover(); return; }
     t = END; sizeCanvas(); render(); arrived();
     // back to the spot they left from (or the top of the landing page)
     let y = innerHeight;
@@ -980,6 +1187,18 @@ if (location.hash === '#landing'){
     const toLanding = () => scrollTo(0, y);
     toLanding(); requestAnimationFrame(toLanding);
     if (lenis) lenis.scrollTo(y, {immediate:true, force:true});
+    if (!cover) return;
+    // once the card is loaded and settled in its spot, the teal shrinks back into it
+    const p = pieces.find(q => q.link === 'rsvp'), t0 = performance.now();
+    const loaded = p.img.decode ? p.img.decode().catch(() => {}) : Promise.resolve();
+    Promise.race([loaded, new Promise(r => setTimeout(r, 1500))]).then(function check(){
+      if (!cover) return;
+      const placed = p.img.complete && p.img.naturalWidth && p.last >= 1 && document.body.classList.contains('ready');
+      if (!placed){ if (performance.now() - t0 < 1800) requestAnimationFrame(check); else uncover(); return; }
+      zoom = {el:cover, p};                // the teal cover hands over to the melt, played backwards
+      cover = null; root.classList.remove('zoom-return');
+      zoomBack();
+    });
   });
 }
 window.__vvDebug = { at: v => { closing = false; t = v; sizeCanvas(); render(); }, END, C_END,
