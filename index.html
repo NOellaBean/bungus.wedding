@@ -260,6 +260,9 @@ a.tb{cursor:pointer}
 .zoom .zt{background:#25635d}                                                     /* turns the card the same teal */
 .zoom .zg{background:linear-gradient(112deg,transparent 38%,rgba(255,247,225,.5) 47%,rgba(255,252,240,.85) 50%,rgba(255,247,225,.5) 53%,transparent 62%) no-repeat;background-size:260% 100%}
 .zoom > canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+/* the RSVP page, opened as a layer over this page (so going back never reloads anything) */
+.rsvp-layer{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:1001;background:#25635d;visibility:hidden;pointer-events:none}
+.rsvp-layer.show{visibility:visible;pointer-events:auto}
 html.zoom-return{background:#25635d}              /* back from the RSVP page: teal from the very first frame */
 html.zoom-return body{transition:none}
 </style>
@@ -963,9 +966,6 @@ const PAGE_NAMES = {details:'The Finer Details page', story:'Our Story page'};
 const toastEl = $('toast'); let toastTimer = null;
 function openLink(name, p){
   if (name === 'rsvp'){
-    // so "Go back" (or the browser's back button) returns here, past the envelope. (Not "#landing":
-    // that's the landing section's own name, and Safari would jump to the top of it on the way back.)
-    history.replaceState(null, '', '#return');
     try { sessionStorage.setItem('landingY', String(Math.round(scrollY))); } catch(e){}
     zoomToRsvp(p);
     return;
@@ -1109,19 +1109,75 @@ function glintsFor(z, f, back){
   requestAnimationFrame(tick);
 }
 
-function zoomToRsvp(p){
-  if (zoom) return;
+// going to the RSVP page itself (when the layer isn't loaded yet): mark the way back so the RSVP page's
+// "Go back" (or the browser's back button) returns here past the envelope. (Not "#landing": that's the
+// landing section's own name, and Safari would jump to the top of it on the way back.)
+function leaveForRsvp(){
+  history.replaceState(null, '', '#return');
   try { sessionStorage.setItem('rsvpZoom', '1'); } catch(e){}
-  if (reduceMotion || !p || !p.img.complete || !p.img.naturalWidth){ location.href = 'rsvp/'; return; }
+}
+function zoomToRsvp(p){
+  if (zoom || rsvpOpen) return;
+  if (reduceMotion || !p || !p.img.complete || !p.img.naturalWidth){
+    if (rsvpLayerReady()) openRsvpLayer(); else { leaveForRsvp(); location.href = 'rsvp/'; }
+    return;
+  }
   const f = meldPlan(p), shadow = getComputedStyle(p.img).filter;
   const z = buildZoom(p, f);
   setLift(null);
   if (shadow && shadow !== 'none')        // the shadow it had while lifted softens away
     z.el.querySelector('img').animate([{filter:shadow}, {filter:'drop-shadow(0 0 0 rgba(32,63,59,0))'}], {duration:500, easing:'ease-out', fill:'forwards'});
-  playZoom(z, f, false).then(() => z.el.classList.add('done'));
-  // the RSVP page starts loading once the colour has all but filled the screen, so there's no pause
-  setTimeout(() => { location.href = 'rsvp/'; }, ZOOM_MS * .8);
+  const layer = rsvpLayerReady() ? rsvpLayer : null;
+  playZoom(z, f, false).then(() => {
+    z.el.classList.add('done');
+    if (layer) openRsvpLayer();
+  });
+  // no layer ready yet (it's still loading): go to the RSVP page itself once the colour has all but filled the screen
+  if (!layer){ leaveForRsvp(); setTimeout(() => { location.href = 'rsvp/'; }, ZOOM_MS * .8); }
 }
+
+// ── the RSVP page as a layer ──
+// It's loaded quietly in the background once the page has settled, then shown over the teal when the
+// card melts. "Go back" (or the phone's back gesture) hides it again and the teal melts back into the
+// card right where it was: this page never unloads, so there's nothing to reload or scroll back to.
+let rsvpLayer = null, rsvpLoaded = false, rsvpOpen = false, rsvpY = 0;
+function loadRsvpLayer(){
+  if (rsvpLayer) return;
+  rsvpLayer = document.createElement('iframe');
+  rsvpLayer.className = 'rsvp-layer'; rsvpLayer.title = 'Kindly Reply'; rsvpLayer.setAttribute('aria-hidden', 'true'); rsvpLayer.tabIndex = -1;
+  rsvpLayer.addEventListener('load', () => { rsvpLoaded = true; });
+  rsvpLayer.src = 'rsvp/?layer';
+  document.body.appendChild(rsvpLayer);
+}
+const rsvpLayerReady = () => rsvpLoaded && !!(rsvpLayer && rsvpLayer.contentWindow);
+const tellRsvp = msg => { try { rsvpLayer.contentWindow.postMessage(msg, location.origin); } catch(e){} };
+function openRsvpLayer(){
+  rsvpOpen = true; rsvpY = scrollY;
+  history.pushState({rsvp:1}, '', '#rsvp');
+  rsvpLayer.classList.add('show'); rsvpLayer.removeAttribute('aria-hidden'); rsvpLayer.tabIndex = 0;
+  tellRsvp('rsvp:show');
+  try { rsvpLayer.focus(); } catch(e){}
+}
+function closeRsvpLayer(){
+  if (!rsvpOpen) return;
+  rsvpOpen = false;
+  tellRsvp('rsvp:hide');                                        // its words fade off the teal first
+  setTimeout(() => {
+    rsvpLayer.classList.remove('show'); rsvpLayer.setAttribute('aria-hidden', 'true'); rsvpLayer.tabIndex = -1;
+    tellRsvp('rsvp:reset');
+    // (the phone's keyboard can nudge the page underneath while someone types: put it back first)
+    if (Math.abs(scrollY - rsvpY) > 1){ scrollTo(0, rsvpY); if (lenis) lenis.scrollTo(rsvpY, {immediate:true, force:true}); }
+    if (zoom) zoomBack();                                       // then the teal melts back into the card
+  }, reduceMotion ? 0 : 360);
+}
+addEventListener('message', e => {
+  if (e.origin !== location.origin || e.data !== 'rsvp:back') return;
+  if (history.state && history.state.rsvp) history.back();      // takes the #rsvp step off the history too
+  else closeRsvpLayer();
+});
+addEventListener('popstate', () => { if (rsvpOpen && !(history.state && history.state.rsvp)) closeRsvpLayer(); });
+// reloaded while the RSVP layer was open: just show the RSVP page
+if (location.hash === '#rsvp') location.replace('rsvp/');
 function zoomBack(){
   if (!zoom) return;
   const p = zoom.p;
@@ -1139,10 +1195,8 @@ function zoomBack(){
 }
 // back from the RSVP page with the browser keeping this page as it was: shrink back into the card
 addEventListener('pageshow', e => { if (e.persisted && zoom) zoomBack(); });
-// the RSVP page loads faster once it's been fetched ahead of time
-ready.then(() => setTimeout(() => ['rsvp/', 'assets/rsvp/title.svg', 'assets/rsvp/icon.svg', 'assets/rsvp/goback.svg', 'assets/rsvp/goback2.svg',
-  'assets/fonts/cormorant-garamond.woff2', 'assets/fonts/cormorant-garamond-italic.woff2']
-  .forEach(href => { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = href; document.head.appendChild(l); }), 2500));
+// the RSVP layer loads quietly once everything here has settled
+ready.then(() => setTimeout(loadRsvpLayer, 2500));
 
 // ── COUNTDOWN ──────────────────────────────────────────────────────────
 const WEDDING = new Date('2027-06-26T00:00:00-05:00');   // June 26, 2027, Dallas time
